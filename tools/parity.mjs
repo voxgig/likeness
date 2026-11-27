@@ -93,7 +93,22 @@ function comparable (stdout, envelope) {
 
 // The entries every port must answer, and those whose stdout is an envelope:
 // the corpus says so by its expectation, where a port's first byte cannot.
+// An entry whose command not every port serves gives the others' answer as
+// `unserved`, so it is judged twice: among the ports that serve the command,
+// and among those that refuse it.
 const ENVELOPE = new Set()
+const UNSERVED = new Map()
+const TABLE = JSON.parse(readFileSync(join(ROOT, 'spec', 'commands.json'), 'utf8'))
+
+function commandOf (args) {
+  for (let i = 0; i < args.length; i++) {
+    const two = args[i] + ' ' + args[i + 1]
+    if (undefined !== TABLE.command[two]) return two
+    if (undefined !== TABLE.command[args[i]]) return args[i]
+  }
+  return undefined
+}
+
 function corpusIds () {
   const doc = JSON.parse(readFileSync(join(ROOT, 'spec', 'cli.json'), 'utf8'))
   const groups = doc.primary.cli
@@ -102,9 +117,26 @@ function corpusIds () {
     for (const e of groups[g].set) {
       ids.push(e.id)
       if (String(e.out?.stdout ?? '').endsWith('.json')) ENVELOPE.add(e.id)
+      if (undefined !== e.unserved) {
+        UNSERVED.set(e.id, {
+          serving: TABLE.command[commandOf(e.args)].ports,
+          envelope: String(e.unserved.stdout).endsWith('.json'),
+        })
+      }
     }
   }
   return ids
+}
+
+// The ports named, in the groups judged together, each with whether its
+// answer is an envelope.
+function partition (id, ports) {
+  const u = UNSERVED.get(id)
+  if (undefined === u) return [{ ports, envelope: ENVELOPE.has(id) }]
+  return [
+    { ports: ports.filter(p => u.serving.includes(p)), envelope: ENVELOPE.has(id) },
+    { ports: ports.filter(p => !u.serving.includes(p)), envelope: u.envelope },
+  ].filter(g => 0 < g.ports.length)
 }
 
 const ports = [...new Set(named.split(','))].sort()
@@ -115,7 +147,6 @@ if (ports.length < 2) {
 
 const ids = corpusIds()
 const firstEnvelope = ids.find(id => ENVELOPE.has(id))
-const reference = ports[0]
 let bad = 0
 let noncanon = 0
 let missing = 0
@@ -192,9 +223,15 @@ for (const id of ids) {
     }
   }
 
+  for (const group of partition(id, ports)) judge(id, group, got, waits)
+}
+
+function judge (id, group, got, waits) {
+  const envelope = group.envelope
+
   // Check 2: canonical bytes, every port.
-  for (const p of ports) {
-    if (!comparable(got[p].stdout, ENVELOPE.has(id)).canonical) {
+  for (const p of group.ports) {
+    if (!comparable(got[p].stdout, envelope).canonical) {
       console.error(`  NONCANON ${id}: ${p} stdout is not in canonical form`)
       bad++
       noncanon++
@@ -202,16 +239,16 @@ for (const id of ids) {
   }
 
   // The answers are judged against the first port that is not waiting.
-  const base = ports.find(p => !waits.has(p))
+  const base = group.ports.find(p => !waits.has(p))
   if (undefined === base) {
     console.error(`  WAITING  ${id}: every port named is declared waiting, so none is judged`)
     bad++
   }
-  for (const p of ports) {
+  for (const p of group.ports) {
     if (undefined === base || base === p) continue
     // Check 3: the parity claim.
-    const a = comparable(got[base].stdout, ENVELOPE.has(id)).text
-    const b = comparable(got[p].stdout, ENVELOPE.has(id)).text
+    const a = comparable(got[base].stdout, envelope).text
+    const b = comparable(got[p].stdout, envelope).text
     if (waits.has(p)) {
       if (a === b) {
         console.error(`  STALE    ${id}: ${p} agrees with ${base} again; take it out of tools/parity-waiting.json`)
@@ -243,8 +280,8 @@ for (const id of ids) {
   // Check 4: each envelope names its own port, and the raw bytes differ. Only
   // for entries whose stdout is an envelope - human output carries no `port`
   // and is expected to be identical.
-  if (ENVELOPE.has(id)) {
-    for (const p of ports) {
+  if (envelope) {
+    for (const p of group.ports) {
       let name
       try { name = JSON.parse(got[p].stdout.trimEnd()).port }
       catch { name = undefined }
@@ -253,7 +290,8 @@ for (const id of ids) {
         bad++
       }
     }
-    for (const p of ports.slice(1)) {
+    const reference = group.ports[0]
+    for (const p of group.ports.slice(1)) {
       if (got[reference].stdout === got[p].stdout) {
         console.error(`  IDENTICAL ${id}: ${reference} and ${p} produced the same RAW bytes,` +
           ' which cannot happen while each carries its own port')

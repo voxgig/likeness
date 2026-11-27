@@ -1,4 +1,5 @@
 import { Station } from '@voxgig/station'
+import { StationView, logpath } from '@voxgig/station-view'
 
 import { LikenessError } from './errors.js'
 
@@ -12,13 +13,18 @@ export function profileOf (env?: Record<string, string>): string {
   return env?.VOXGIG_STATION_PROFILE || 'default'
 }
 
+/* Where the environment names a record log, station-view appends each call's
+ * records to it, and its own command serves them after the command exits. */
 export function openStation (config: unknown, env?: Record<string, string>): Station {
-  return new Station({
+  const station = new Station({
     config: (config ?? null) as any,
     profile: profileOf(env),
     proxy: 'off',
     load: false,
   })
+  const log = logpath(undefined, env ?? {})
+  if (undefined !== log) station.use(StationView, { log })
+  return station
 }
 
 // station.json with its secret chain replaced, in every profile, by the one

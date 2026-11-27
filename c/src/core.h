@@ -31,4 +31,7 @@ lk_result lk_run(arena *a, const lk_ctx *ctx);
 /* The commands this port answers in full. */
 int lk_answers(str command);
 
+/* Whether this port serves a command: each does, but where it names its ports. */
+int lk_serves(const jval *def);
+
 #endif

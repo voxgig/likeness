@@ -46,7 +46,8 @@ class CliCorpus(unittest.TestCase):
             p.relative_to(ROOT).as_posix() for base in (ROOT / 'spec' / 'expect', ROOT / 'spec' / 'written')
             for p in base.rglob('*')
             if p.is_file() and not any(part.startswith('.') for part in p.relative_to(base).parts))
-        used = {f for e in ALL for f in [e['out']['stdout'], *e['out'].get('files', {}).values()]}
+        used = {f for e in ALL for f in [e['out']['stdout'], *e['out'].get('files', {}).values(),
+                                         *([e['unserved']['stdout']] if 'unserved' in e else [])]}
         self.assertEqual([], [f for f in found if f not in used], 'expectation files no entry refers to')
 
     def test_every_entry_waiting_upstream_is_in_the_corpus(self) -> None:

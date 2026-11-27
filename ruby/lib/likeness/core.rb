@@ -379,6 +379,13 @@ module Likeness
           "start the application, check the token, and re-run `likeness #{name}`")
   end
 
+  # A command only some ports serve is refused by the rest, naming those ports.
+  def unserved(name, ports)
+    bins = ports.map { |p| "likeness-#{p}" }
+    LikenessError.new('unsupported-capability', "`#{name}` is served by #{bins.join(', ')} alone",
+                      "run it with #{bins.join(' or ')}")
+  end
+
   def cmd_version
     envelope(['version'], 'ok', { 'port' => PORT, 'version' => VERSION }, count: 1)
   end
@@ -445,6 +452,7 @@ module Likeness
           raise LikenessError.new('unsupported-capability', "`#{name}` is not implemented yet - #{cmd['short']}",
                                   'it arrives in a later stage; run `likeness help` for what works now')
         end
+        raise unserved(name, cmd['ports']) if cmd['ports'] && !cmd['ports'].include?(PORT)
         case name
         when 'help'
           help, text = cmd_help(parsed['args'])

@@ -449,6 +449,14 @@ def _cmd_doctor(name: str, flags: Flags, session: Session) -> dict[str, Any]:
     return env
 
 
+def _unserved(name: str, ports: list[str]) -> LikenessError:
+    """A command only some ports serve is refused by the rest, naming those ports."""
+    bins = ['likeness-' + p for p in ports]
+    return LikenessError('unsupported-capability',
+                         '`' + name + '` is served by ' + ', '.join(bins) + ' alone',
+                         'run it with ' + ' or '.join(bins))
+
+
 def _cmd_version() -> dict[str, Any]:
     return _envelope(['version'], 'ok', {'port': PORT, 'version': VERSION}, count=1)
 
@@ -537,6 +545,9 @@ def run(ctx: Ctx) -> Result:
                 'unsupported-capability',
                 '`' + name + '` is not implemented yet - ' + str(definition.get('short')),
                 'it arrives in a later stage; run `likeness help` for what works now')
+        ports = definition.get('ports')
+        if ports is not None and PORT not in ports:
+            raise _unserved(name, ports)
         if 'help' == name:
             env, text = _cmd_help(parsed.args)
             return _result(env, flags.json, flags.deterministic, started, calls, text)

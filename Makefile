@@ -48,7 +48,8 @@ help:
 	@echo '  spec-fmt      check schema formatting'
 	@echo '  spec-hash     print a content hash per schema file'
 	@echo '  spec          spec-fmt, spec-check, spec-expect, spec-fresh and spec-agree'
-	@echo '  sdk           clone the generated SDKs at their pinned revisions'
+	@echo '  sdk           clone the generated SDKs at their pinned revisions, and ts-libs'
+	@echo '  ts-libs       clone the station extensions the TypeScript port installs, at their pins'
 	@echo '  sdk-check     fail if a clone is missing or off its pin'
 	@echo '  test-ts       build and run the TypeScript port against both corpora'
 	@echo '  test-go       build and run the Go port against both corpora'
@@ -110,7 +111,7 @@ spec-fresh:
 # is no lockfile to hold them and this does the job instead. The revisions come
 # from spec/sources.json and are never restated in the Makefile.
 .PHONY: sdk
-sdk:
+sdk: ts-libs
 	@node tools/fetch-sdk.mjs
 
 
@@ -327,12 +328,22 @@ mock-deps:
 	@test -d mock/node_modules || (cd mock && npm ci --no-audit --no-fund >/dev/null)
 
 
-# typescript/.npmrc installs the SDK clone as a copy, so that its peer
-# dependency on station resolves from the port. A copy does not follow the
-# clone when `make sdk` moves it, so it is taken again on every run.
+# station-view and station-mcp are no more published than the SDKs, so the
+# TypeScript port installs them from checkouts at the revisions
+# typescript/libs.json pins, linked under typescript/vendor/. `sdk` takes them
+# too, since CI installs the port right after it. Point STATION_VIEW_HOME or
+# STATION_MCP_HOME at a checkout of the pin to use it instead of a clone.
+.PHONY: ts-libs
+ts-libs:
+	@node tools/fetch-lib.mjs typescript/libs.json --link typescript/vendor
+
+# typescript/.npmrc installs the SDK clones and the extensions as copies, so
+# that their peer dependency on station resolves from the port. A copy does
+# not follow its checkout when that moves, so each is taken again on every run.
 .PHONY: ts-deps
 ts-deps:
-	@cd typescript && rm -rf node_modules/@voxgig-sdk && \
+	@node tools/fetch-lib.mjs typescript/libs.json --check --link typescript/vendor
+	@cd typescript && rm -rf node_modules/@voxgig-sdk node_modules/@voxgig/station-view node_modules/@voxgig/station-mcp && \
 	  npm install --no-audit --no-fund --loglevel=error >/dev/null
 
 

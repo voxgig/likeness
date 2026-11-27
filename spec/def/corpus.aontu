@@ -85,6 +85,7 @@ CliEntry: type(close({
   args: [&: string]
   ctx: $.Ctx
   out: $.Out
+  unserved?: $.Out
 }))
 
 UnitEntry: type(

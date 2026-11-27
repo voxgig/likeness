@@ -128,6 +128,11 @@ if (0 < faults.length) {
   for (const f of faults) console.error(`  INVALID spec/commands.aontu: ${f}`)
   process.exit(2)
 }
+const unserved = unservedFaults(compiled['commands.aontu'], compiled['cli.aontu'])
+if (0 < unserved.length) {
+  for (const f of unserved) console.error(`  INVALID spec/cli.aontu: ${f}`)
+  process.exit(2)
+}
 const help = JSON.stringify(sortDeep(renderHelp(compiled['commands.aontu'], compiled['caps.aontu'])), null, 2) + '\n'
 for (const dst of HELP) emit(dst, help, 'spec/commands.aontu')
 cTexts.help = help
@@ -164,11 +169,18 @@ function cEmbed (texts) {
 
 // What the shape cannot say: a command may not redeclare a global flag (rule
 // 8), only the last positional repeats, a valued flag names its value, a range
-// is an integer's, every exit is a registered code, and a command is one word
-// or a group's action, never both a group and a command.
+// is an integer's, every exit is a registered code, a command is one word or
+// a group's action, never both a group and a command, and one that names the
+// ports serving it names at least one, and may be refused as unsupported.
 function grammarFaults (table, errors) {
   const out = []
   for (const [name, cmd] of Object.entries(table.command)) {
+    if (undefined !== cmd.ports) {
+      if (0 === cmd.ports.length) out.push(`${name} names the ports that serve it, and names none`)
+      if (!cmd.exits.includes('unsupported-capability')) {
+        out.push(`${name} is refused by the ports that do not serve it, and does not exit with "unsupported-capability"`)
+      }
+    }
     if (!/^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)?$/.test(name)) {
       out.push(`"${name}" is neither one word nor a group and an action`)
     }
@@ -187,6 +199,31 @@ function grammarFaults (table, errors) {
     }
     for (const code of cmd.exits) {
       if (undefined === errors.error[code]) out.push(`${name} exits with "${code}", which is not a registered code`)
+    }
+  }
+  return out
+}
+
+// The command an entry's argv names: its first word that is one, or a group's action.
+function commandOf (table, args) {
+  for (let i = 0; i < args.length; i++) {
+    const two = args[i] + ' ' + args[i + 1]
+    if (undefined !== table.command[two]) return two
+    if (undefined !== table.command[args[i]]) return args[i]
+  }
+  return undefined
+}
+
+// An entry gives what the ports that do not serve its command answer exactly
+// when its command names the ports that do.
+function unservedFaults (table, cli) {
+  const out = []
+  for (const group of Object.values(cli.primary.cli)) {
+    for (const e of group.set) {
+      const name = commandOf(table, e.args)
+      const some = undefined !== name && undefined !== table.command[name].ports
+      if (some && undefined === e.unserved) out.push(`${e.id} runs \`${name}\`, which not every port serves, and gives no unserved answer`)
+      if (!some && undefined !== e.unserved) out.push(`${e.id} gives an unserved answer for a command every port serves`)
     }
   }
   return out
@@ -250,6 +287,11 @@ function columns (rows) {
   return rows.map(([l, r]) => `  ${l.padEnd(width)}  ${r}`.trimEnd()).join('\n')
 }
 
+// The ports that alone serve a command, as their binaries are named.
+function servedBy (cmd) {
+  return undefined === cmd.ports ? '' : ' (' + cmd.ports.map(p => 'likeness-' + p).join(', ') + ' alone)'
+}
+
 function renderHelp (table, caps) {
   const names = Object.keys(table.command).sort()
   const globals = Object.keys(table.global).sort()
@@ -269,11 +311,11 @@ function renderHelp (table, caps) {
         cmd.flag[f].short + range(cmd.flag[f]) + (CONNECT === name ? connectNote(caps, f) : '')]),
     ]
     text[name] = [
-      usage, '', cmd.short + (cmd.ready ? '' : '\nnot implemented yet'),
+      usage, '', cmd.short + servedBy(cmd) + (cmd.ready ? '' : '\nnot implemented yet'),
       ...(0 < lines.length ? ['', columns(lines)] : []),
       '', `global flags: ${globals}`, '',
     ].join('\n')
-    rows.push({ command: name, takes, does: cmd.short + (cmd.ready ? '' : ' (not implemented yet)') })
+    rows.push({ command: name, takes, does: cmd.short + servedBy(cmd) + (cmd.ready ? '' : ' (not implemented yet)') })
   }
 
   for (const [group, members] of Object.entries(groupsOf(table))) {
@@ -289,7 +331,7 @@ function renderHelp (table, caps) {
   const pending = names.filter(n => !table.command[n].ready)
   text[''] = [
     'likeness <command> [arguments] [flags]', '',
-    columns(ready.map(n => [n, table.command[n].short])), '',
+    columns(ready.map(n => [n, table.command[n].short + servedBy(table.command[n])])), '',
     `declared, not implemented yet: ${pending.join(', ')}`, '',
     `global flags: ${globals}`,
     'run `likeness help <command>` for one command', '',

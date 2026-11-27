@@ -26,6 +26,10 @@ __pycache__/
 # The Ruby port's dependencies, linked by `make rb-deps` to pinned checkouts.
 ruby/vendor/
 
+# The station extensions the TypeScript port installs, linked by `make ts-libs`
+# to pinned checkouts.
+typescript/vendor/
+
 # The C port's objects, test programs and binary. `make test-c` builds them.
 c/bin/
 c/build/

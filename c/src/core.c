@@ -182,6 +182,41 @@ int lk_answers(str command) {
   return str_eqz(command, "help") || str_eqz(command, "version") || str_eqz(command, "which");
 }
 
+int lk_serves(const jval *def) {
+  const jval *ports = jv_getz(def, "ports");
+  size_t i;
+  if (!jv_is(ports, J_ARRAY)) return 1;
+  for (i = 0; i < ports->len; i++) {
+    if (str_eqz(ports->item[i]->s, LK_PORT)) return 1;
+  }
+  return 0;
+}
+
+/* A command only some ports serve is refused by the rest, naming those ports. */
+static int unserved(arena *a, str name, const jval *ports, lk_error *err) {
+  sbuf m;
+  sbuf r;
+  size_t i;
+  sb_init(&m, a);
+  sb_init(&r, a);
+  sb_putc(&m, '`');
+  sb_str(&m, name);
+  sb_puts(&m, "` is served by ");
+  sb_puts(&r, "run it with ");
+  for (i = 0; i < ports->len; i++) {
+    if (0 < i) {
+      sb_puts(&m, ", ");
+      sb_puts(&r, " or ");
+    }
+    sb_puts(&m, "likeness-");
+    sb_str(&m, ports->item[i]->s);
+    sb_puts(&r, "likeness-");
+    sb_str(&r, ports->item[i]->s);
+  }
+  sb_puts(&m, " alone");
+  return lk_fail(err, "unsupported-capability", sb_done(&m), sb_done(&r));
+}
+
 static int waits(arena *a, str name, lk_error *err) {
   sbuf m;
   sb_init(&m, a);
@@ -223,6 +258,10 @@ lk_result lk_run(arena *a, const lk_ctx *ctx) {
     if (jv_is(shortdesc, J_STRING)) sb_str(&m, shortdesc->s);
     lk_fail(&err, "unsupported-capability", sb_done(&m),
       str_of("it arrives in a later stage; run `likeness help` for what works now"));
+    ans.env = refusal(a, parsed.command, &err);
+  }
+  else if (!lk_serves(def)) {
+    unserved(a, parsed.command, jv_getz(def, "ports"), &err);
     ans.env = refusal(a, parsed.command, &err);
   }
   else if (str_eqz(parsed.command, "help")) {

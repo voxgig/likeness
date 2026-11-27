@@ -120,6 +120,46 @@ command: {
     ]
   }
 
+  # One process serving the selected connections' SDKs to an MCP client,
+  # through voxgig/station-mcp, which only the TypeScript port loads.
+  mcp: {
+    short: "serve the connections' SDKs to an MCP client"
+    ready: true
+    writes: true
+    ports: ["ts"]
+    arg: []
+    flag: {
+      http: { type:"boolean" short:"serve MCP's streamable HTTP transport on loopback, not stdio" }
+      port: {
+        type: "integer"
+        min: 0
+        max: 65535
+        value: "N"
+        short: "the port --http listens on, a free one when 0 or absent"
+      }
+      token-env: {
+        type: "envvar"
+        value: "VAR"
+        short: "take --http's bearer token from VAR, rather than making one and printing it"
+      }
+      write: {
+        type: "boolean"
+        short: "open the write tools of each connection whose block in station.json sets agent.write"
+      }
+    }
+    exits: [
+      "ok"
+      "invalid-argument"
+      "invalid-project"
+      "no-such-source"
+      "unsupported-capability"
+      "source-unavailable"
+      "vault-locked"
+      "secret-backend-unavailable"
+      "certificate-rejected"
+    ]
+  }
+
   which: short: "every likeness on PATH: path, port, version"
   which: ready: true
   which: writes: false

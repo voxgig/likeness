@@ -29,6 +29,7 @@ Command: type(close({
   # flags, then answers unsupported-capability.
   ready: boolean
   writes: boolean
+  ports?: [&: $.Port]
   # false: a refused argument is never repeated in the error, in case it is a
   # secret typed where its name belongs.
   echo?: boolean

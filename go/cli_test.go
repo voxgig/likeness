@@ -235,6 +235,9 @@ func TestNoUnreferencedExpectations(t *testing.T) {
 		for _, f := range files {
 			used[f.(string)] = true
 		}
+		if unserved, ok := e["unserved"].(map[string]any); ok {
+			used[str(unserved, "stdout")] = true
+		}
 	}
 
 	// spec/written holds the files a command writes, as spec/expect holds what it prints.

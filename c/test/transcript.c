@@ -1,8 +1,8 @@
 /* The transcript corpus, spec/cli.json, as far as this port answers it: help,
- * version, which, a command declared not ready, and every command line the
- * grammar refuses, run by omni one group at a time. Every other entry waits
- * upstream: it is reported as skipped, and this port's answer to it must be
- * the honest refusal. */
+ * version, which, a command declared not ready or served by other ports
+ * alone, and every command line the grammar refuses, run by omni one group
+ * at a time. Every other entry waits upstream: it is reported as skipped, and
+ * this port's answer to it must be the honest refusal. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -194,9 +194,27 @@ static char *bytes_of(omni_pool *pool, arena *a, const char *root, const char *r
 /* The entry as omni runs it: what `out` names by path becomes the bytes, and
  * what the subject must observe rides in ctx.observe. NULL, with why, when an
  * expectation cannot be read. */
+/* The answer this port owes an entry: its unserved one where the entry runs
+ * a command this port does not serve. */
+static const omni_json *answer_of(arena *a, const omni_json *e) {
+  const omni_json *args = omni_map_get(e, "args");
+  size_t n = omni_islist(args) ? args->listlen : 0;
+  str *argv;
+  lk_parsed p;
+  lk_error err;
+  size_t i;
+  if (!omni_map_has(e, "unserved")) return omni_map_get(e, "out");
+  argv = ar_alloc(a, (n + 1) * sizeof *argv);
+  for (i = 0; i < n; i++) argv[i] = str_of(omni_strz(args->list[i]));
+  if (0 == lk_parse_argv(a, argv, n, &p, &err) && !lk_serves(lk_command_def(p.command))) {
+    return omni_map_get(e, "unserved");
+  }
+  return omni_map_get(e, "out");
+}
+
 static omni_json *resolved(corpus *c, arena *a, const omni_json *e, const char **why) {
   omni_pool *pool = c->pool;
-  const omni_json *o = omni_map_get(e, "out");
+  const omni_json *o = answer_of(a, e);
   const omni_json *calls = omni_map_get(o, "calls");
   const omni_json *files = omni_map_get(o, "files");
   const char *rel = omni_strz(omni_map_get(o, "stdout"));
@@ -307,7 +325,8 @@ static kind kind_of(arena *a, const omni_json *e, int *json) {
   *json = 0;
   if (0 != lk_parse_argv(a, argv, n, &p, &err)) return answered;
   *json = jv_is(jv_getz(p.flags, "json"), J_TRUE);
-  if (lk_answers(p.command) || !jv_is(jv_getz(lk_command_def(p.command), "ready"), J_TRUE)) return answered;
+  if (lk_answers(p.command) || !jv_is(jv_getz(lk_command_def(p.command), "ready"), J_TRUE) ||
+      !lk_serves(lk_command_def(p.command))) return answered;
   return WAITS;
 }
 

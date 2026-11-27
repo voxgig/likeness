@@ -19,8 +19,8 @@ The reasoned specification lives in
 |---|---|
 | `spec/` — the aontu ground-truth schema | shapes complete; source, capability, error and both corpora populated |
 | `spec/unit.aontu` — the pure-function corpus | 292 entries, run by every port, C included but for the eighteen of `connections` |
-| `spec/cli.aontu` — the transcript corpus | 259 whole commands, run by the TypeScript, Go, Python and Ruby ports on [omni](https://github.com/voxgig/omni)'s runner. Where a port's SDK or station still differs upstream, it declares the entry waiting, held to its cause: two Obsidian entries in Python and Ruby ([sdkgen#418](https://github.com/voxgig/sdkgen/issues/418)), eight in Go ([station#50](https://github.com/voxgig/station/issues/50), sdkgen#418). C answers the 43 that need no source |
-| `typescript/` — the canonical port | `list`, `get`, `doctor`, `secrets`, `sources`, `help`, `version`, `which`, over Joplin and Obsidian, and Notion by `get`, since its SDK lists no pages; offline through the real generated SDK |
+| `spec/cli.aontu` — the transcript corpus | 262 whole commands, run by the TypeScript, Go, Python and Ruby ports on [omni](https://github.com/voxgig/omni)'s runner. Where a port's SDK or station still differs upstream, it declares the entry waiting, held to its cause: two Obsidian entries in Python and Ruby ([sdkgen#418](https://github.com/voxgig/sdkgen/issues/418)), eight in Go ([station#50](https://github.com/voxgig/station/issues/50), sdkgen#418). C answers the 46 that need no source, `mcp`'s three among them, which every port but TypeScript is held to refusing |
+| `typescript/` — the canonical port | `list`, `get`, `doctor`, `secrets`, `sources`, `help`, `version`, `which`, over Joplin and Obsidian, and Notion by `get`, since its SDK lists no pages; offline through the real generated SDK. It alone serves `mcp`, through station-mcp, and writes a station-view record log where one is named |
 | `go/` — the second port | the same, passing the same corpora and the same committed bytes |
 | `python/` — the third port | the same again, through station's Python library |
 | `ruby/` — the Ruby port | the same again, on station's Ruby library and the three SDKs' `rb` gems, loaded together with their constant collisions ([sdkgen#404](https://github.com/voxgig/sdkgen/issues/404)) proved inert for what likeness uses |
@@ -41,7 +41,7 @@ Stage 3 is the primary loop: search and writes.
 ## Start here
 
 ```sh
-make sdk         # clone the generated SDKs at their pinned revisions
+make sdk         # clone the generated SDKs, and the TypeScript port's station extensions, at their pins
 make py-deps     # the Python port's pinned checkouts and python/.venv
 make rb-libs     # clone station, sekreto and plugin, which the Ruby port loads from checkouts
 make check       # the schema, every port, both corpora, the parity comparison and the matrix
@@ -197,12 +197,53 @@ Joplin's `token` query parameter
 sekreto every plugin in Ruby
 ([voxgig/station#33](https://github.com/voxgig/station/issues/33)), so each
 reaches a live source through the vault. The TypeScript port takes station from
-npm at `@voxgig/station` 0.2.0, the first release whose sekreto has a minivault
-([voxgig/station#34](https://github.com/voxgig/station/issues/34)), so it reaches
-one too.
+npm at `@voxgig/station` 0.4.0. 0.2.0 was the first release whose sekreto has a
+minivault ([voxgig/station#34](https://github.com/voxgig/station/issues/34)), so
+it reaches one too, and 0.4.0 the first that carries the extension points
+station-view and station-mcp need.
 
 With no instances configured they answer `no-match` and exit 1, which is the
 answer "none" rather than an error.
+
+### Serving the SDKs over MCP, and watching their calls
+
+`likeness mcp` serves the selected connections' SDKs to an MCP client, through
+[station-mcp](https://github.com/voxgig/station-mcp): a tool for each operation
+an SDK has, named by its instance (`joplin_list`, `joplin_load`), and six about
+the Station itself. It reads JSON-RPC from stdin and answers on stdout, one
+message a line, in the order asked. With `--http` it serves MCP's streamable
+HTTP transport on loopback instead, prints its address, and serves until it is
+interrupted:
+
+```sh
+likeness mcp                                   # stdio, as an MCP client starts it
+likeness mcp --http --port 8931                # prints the URL, and the bearer token it made
+likeness mcp --http --token-env MCP_TOKEN      # the token is $MCP_TOKEN, and is not printed
+```
+
+A tool that writes is offered only with `--write`, and then only for a
+connection whose block in station.json sets `"agent": { "write": true }`. Every
+SDK tool's result is labelled as external data. The TypeScript port alone
+serves `mcp`, and the others refuse it as `unsupported-capability`, naming
+likeness-ts.
+
+Where `STATION_VIEW_LOG` names a file, or is `1` for
+`~/.voxgig/station-view/records.jsonl`, the TypeScript port loads
+[station-view](https://github.com/voxgig/station-view), which appends what each
+command's calls report to that log: station's request and operation events, and
+each SDK's `debug` entries. `station-view`, the command the extension ships,
+serves them in one page that outlives the commands that wrote them:
+
+```sh
+export STATION_VIEW_LOG=1
+likeness list; likeness get joplin:a0e50000000000000000000000000001
+typescript/vendor/station-view/typescript/bin/station-view      # http://127.0.0.1:8960/
+```
+
+A call's station events share one `call` there. The SDKs likeness pins were
+generated before sdkgen put the operation's id on their own records, so their
+`debug` entries carry no `call` yet. Neither extension is on npm: `make ts-libs`,
+which `make sdk` runs, clones both at the revisions `typescript/libs.json` pins.
 
 - [PROCESS.md](PROCESS.md) — how this repository is developed, and why
   unit tests use the SDKs' own offline test mode

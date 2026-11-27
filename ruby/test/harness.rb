@@ -206,10 +206,19 @@ module Harness
     faults
   end
 
+  # The answer this port owes an entry: its unserved one where the entry runs
+  # a command this port does not serve.
+  def answer_of(entry)
+    return entry['out'] unless entry.key?('unserved')
+
+    ports = Likeness.command_def(Likeness.command_words(entry['args']).join(' '))&.fetch('ports', nil)
+    ports.nil? || ports.include?(Likeness::PORT) ? entry['out'] : entry['unserved']
+  end
+
   # The entry as omni runs it. What the entry's `out` names by path becomes
   # the bytes, and what the subject must look at to answer it rides in `ctx`.
   def resolved(entry)
-    out = entry['out']
+    out = answer_of(entry)
     observe = { 'id' => entry['id'], 'json' => out['stdout'].end_with?('.json') }
     want = {
       'exit' => out['exit'],

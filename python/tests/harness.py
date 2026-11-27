@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from likeness.args import command_def, command_words
 from likeness.calls import Call
 from likeness.config import load_config
 from likeness.core import PORT, Ctx, run
@@ -223,10 +224,19 @@ def stdout_failures(e: dict[str, Any], actual: str) -> list[str]:
     return out
 
 
+def answer_of(e: dict[str, Any]) -> dict[str, Any]:
+    """The answer this port owes an entry: its unserved one where the entry
+    runs a command this port does not serve."""
+    if 'unserved' not in e:
+        return e['out']
+    ports = (command_def(' '.join(command_words(e['args']))) or {}).get('ports')
+    return e['out'] if ports is None or PORT in ports else e['unserved']
+
+
 def resolved(e: dict[str, Any]) -> dict[str, Any]:
     """The entry as omni runs it. What the entry's `out` names by path becomes
     the bytes, and what the subject must look at to answer it rides in `ctx`."""
-    o = e['out']
+    o = answer_of(e)
     observe: dict[str, Any] = {'id': e['id'], 'json': o['stdout'].endswith('.json')}
     want: dict[str, Any] = {
         'exit': o['exit'],

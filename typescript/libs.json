@@ -1,0 +1,14 @@
+{
+  "_doc": [
+    "The station extensions the TypeScript port installs from checkouts, pinned by",
+    "commit: neither is published to npm. `make ts-libs` clones each at its pin and",
+    "links it under typescript/vendor/, which package.json names, and `make ts-deps`",
+    "verifies the pins before it installs. `home` names the variable that points at",
+    "an existing checkout instead. Both are the main revision that carries the",
+    "extension at the version this port was built against."
+  ],
+  "lib": {
+    "station-mcp": { "repo": "voxgig/station-mcp", "rev": "cede44e66abe4f37382a1f475e277c534cd9a948", "home": "STATION_MCP_HOME" },
+    "station-view": { "repo": "voxgig/station-view", "rev": "1fefee0b333d8ceb068c6b489052529983bb8861", "home": "STATION_VIEW_HOME" }
+  }
+}

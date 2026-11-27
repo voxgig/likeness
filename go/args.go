@@ -40,6 +40,7 @@ type CommandDef struct {
 	Short  string             `json:"short"`
 	Ready  bool               `json:"ready"`
 	Writes bool               `json:"writes"`
+	Ports  []string           `json:"ports"`
 	Echo   *bool              `json:"echo"`
 	Arg    []ArgDef           `json:"arg"`
 	Flag   map[string]FlagDef `json:"flag"`
