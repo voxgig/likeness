@@ -17,7 +17,7 @@
     "@voxgig-sdk/notion-sdk": "file:../../voxgig-sdk/notion-sdk/ts",
     "@voxgig-sdk/obsidian-sdk": "file:../../voxgig-sdk/obsidian-sdk/ts",
     "@voxgig/sekreto": "0.3.0",
-    "@voxgig/station": "0.4.0",
+    "@voxgig/station": "0.5.0",
     "@voxgig/station-mcp": "file:vendor/station-mcp/typescript",
     "@voxgig/station-view": "file:vendor/station-view/typescript"
   },
