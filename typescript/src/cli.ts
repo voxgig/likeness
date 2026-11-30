@@ -1,5 +1,6 @@
 
 import { readdirSync, statSync } from 'node:fs'
+import { createInterface } from 'node:readline'
 import { join, delimiter, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { run, profileOf, type Ctx, PORT, VERSION } from './core.js'
@@ -162,6 +163,13 @@ export async function main (argv: string[]): Promise<number> {
     tty: true === process.stdin.isTTY,
     prompt,
     presented: presentedFingerprint,
+    lines: () => createInterface({ input: process.stdin, crlfDelay: Infinity }),
+    write: (text) => { process.stdout.write(text) },
+    note: (text) => { process.stderr.write(text) },
+    held: () => new Promise<void>((resolve) => {
+      process.once('SIGINT', () => resolve())
+      process.once('SIGTERM', () => resolve())
+    }),
   }
 
   const res = await run(ctx)

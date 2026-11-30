@@ -159,9 +159,11 @@ module Likeness
                          '`openssl x509 -noout -fingerprint -sha256 -in obsidian-local-rest-api.crt` prints it')
     end
 
+    # The SDK refuses the block's `tls: false` as a trust setting, and plain HTTP has none to set.
     def connect(station, conn, config, seed = nil)
       feature = { 'station' => { 'instance' => conn.instance } }
       options = { 'headers' => { 'accept' => NOTE_JSON }, 'feature' => feature }
+      options['tls'] = {} if 'off' == config['tls']
       if !seed.nil?
         feature['test'] = seed.merge('active' => true)
       elsif 'pinned' == config['tls']

@@ -357,7 +357,11 @@ func askAccount(st *station.Station, a adapter, conn Connection, seed map[string
 			return "", err
 		}
 	}
-	return a.(accounter).account(a.connect(st, conn, config, seed))
+	h, err := a.connect(st, conn, config, seed)
+	if nil != err {
+		return "", err
+	}
+	return a.(accounter).account(h)
 }
 
 // discover is the account the source names, asked through a station on the

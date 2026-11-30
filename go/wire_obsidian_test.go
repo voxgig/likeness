@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -55,7 +56,11 @@ func TestWireObsidian(t *testing.T) {
 		if nil != err {
 			t.Fatal(err)
 		}
-		return l, conn, obsidianAdapter{}.connect(l.st, conn, config, nil)
+		h, err := obsidianAdapter{}.connect(l.st, conn, config, nil)
+		if nil != err {
+			t.Fatal(err)
+		}
+		return l, conn, h
 	}
 
 	t.Run("a pinned connection reads each note as note JSON with the vault's token", func(t *testing.T) {
@@ -81,17 +86,8 @@ func TestWireObsidian(t *testing.T) {
 				t.Errorf("%s was read with accept %q and a credential the plugin found %s", r.URL, r.Headers["accept"], r.Auth)
 			}
 		}
-		// What station observed is what the mock received, in order, but for
-		// how station writes the path.
-		asked, sent := l.asked(), received(seen)
-		if reflect.DeepEqual(asked, sent) {
-			t.Fatal("voxgig/station#50 is fixed: station observed the paths as sent, so compare them as they are")
-		}
-		decoded := []string{}
-		for _, r := range seen {
-			decoded = append(decoded, r.Method+" "+decodedPaths.path(r.URL))
-		}
-		if !reflect.DeepEqual(asked, decoded) {
+		// What station observed is what the mock received, in order.
+		if asked, sent := l.asked(), received(seen); !reflect.DeepEqual(asked, sent) {
 			t.Fatalf("station observed %q, the mock received %q", asked, sent)
 		}
 		if l.leaks(t, vaultToken) {
@@ -99,30 +95,39 @@ func TestWireObsidian(t *testing.T) {
 		}
 	})
 
-	t.Run("the walk refuses a root listing the SDK hands over without its names", func(t *testing.T) {
+	t.Run("a pinned connection walks the vault, reading each note as note JSON with the vault's token", func(t *testing.T) {
 		secure.clear(t)
-		_, conn, h := bound(t, pinned(cert), vaultToken)
-		listed, err := h.(*vaultHandle).sdk.Vault(nil).List(nil, nil)
-		if nil != err {
-			t.Fatal(err)
+		l, conn, h := bound(t, pinned(cert), vaultToken)
+		notes, more, err := obsidianAdapter{}.listNotes(h, conn, false)
+		if nil != err || more {
+			t.Fatalf("list: more %v, %v", more, err)
 		}
-		data := []any{}
-		for _, e := range listed.([]any) {
-			data = append(data, dataOf(e))
+		ids := []string{}
+		for _, n := range notes {
+			ids = append(ids, n.ID)
 		}
-		nameless := map[string]any{}
-		if !reflect.DeepEqual([]any{nameless, nameless, nameless, nameless}, data) {
-			t.Fatalf("voxgig/sdkgen#419 is fixed: the SDK hands the root listing over as %v, "+
-				"so assert the walk as the canonical port's suite does", data)
+		sort.Strings(ids)
+		if !reflect.DeepEqual(vaultNotes, ids) {
+			t.Fatalf("notes %q, expected %q", ids, vaultNotes)
 		}
-		_, _, err = obsidianAdapter{}.listNotes(h, conn, false)
-		var le *LikenessError
-		if !errors.As(err, &le) || "source-unavailable" != le.Code ||
-			"obsidian returned a vault listing with an entry that names no path below it" != le.Msg {
-			t.Fatalf("list: %v", err)
+		seen := secure.rows(t, "obsidian")
+		reads := 0
+		for _, r := range seen {
+			if strings.HasSuffix(r.URL, ".md") {
+				reads++
+				if noteJSON != r.Headers["accept"] {
+					t.Errorf("%s was read with accept %q", r.URL, r.Headers["accept"])
+				}
+			}
+			if "ok" != r.Auth {
+				t.Errorf("%s was sent with a credential the plugin found %s", r.URL, r.Auth)
+			}
 		}
-		if got := received(secure.rows(t, "obsidian")); !reflect.DeepEqual([]string{"GET /obsidian/vault/", "GET /obsidian/vault/"}, got) {
-			t.Fatalf("the mock received %q", got)
+		if reads != len(notes) {
+			t.Fatalf("%d reads for %d notes", reads, len(notes))
+		}
+		if asked, sent := l.asked(), received(seen); !reflect.DeepEqual(asked, sent) {
+			t.Fatalf("station observed %q, the mock received %q", asked, sent)
 		}
 	})
 
@@ -130,9 +135,12 @@ func TestWireObsidian(t *testing.T) {
 		secure.clear(t)
 		l := live(t, map[string]any{"obsidian": pinned(cert)},
 			map[string]string{"obsidian.apikey": vaultToken}, map[string]string{"obsidian": vaultAccount})
-		bare := obsidian.NewObsidianSDK(l.st.OptionsFor("obsidian", map[string]any{
+		bare, err := obsidian.NewObsidianSDK(l.st.OptionsFor("obsidian", map[string]any{
 			"utility": map[string]any{"fetcher": fetcherOf(&pinnedTransport{pin: fingerprintOf(cert.der)})},
 		}))
+		if nil != err {
+			t.Fatal(err)
+		}
 		if _, err := bare.Vault(nil).Load(map[string]any{"id": "welcome.md"}, nil); nil == err {
 			t.Fatal("the client read Markdown as a note")
 		}

@@ -1,0 +1,1 @@
+{"cmd":["mcp"],"code":"invalid-argument","data":null,"error":{"message":"--port is for --http, which is not given","remedy":"add --http, or drop --port"},"meta":{"calls":0,"count":0,"incomplete":[],"sources":[],"truncated":false},"ok":false,"version":"0.1.0"}

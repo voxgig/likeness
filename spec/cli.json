@@ -4613,6 +4613,116 @@
           }
         ]
       },
+      "mcp": {
+        "set": [
+          {
+            "args": [
+              "mcp"
+            ],
+            "ctx": {
+              "clock": "2026-09-18T00:00:00Z",
+              "connections": [
+                {
+                  "account": "local",
+                  "instance": "joplin"
+                }
+              ],
+              "fixture": "joplin",
+              "seed": 1,
+              "stdin": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"joplin_list\",\"arguments\":{\"entity\":\"note\"}}}\nnot json\n"
+            },
+            "id": "mcp/stdio-answers-in-order",
+            "out": {
+              "calls": [
+                {
+                  "instance": "joplin",
+                  "method": "GET",
+                  "path": "/notes"
+                }
+              ],
+              "exit": 0,
+              "stderr": "",
+              "stdout": "spec/expect/mcp/stdio.txt"
+            },
+            "unserved": {
+              "calls": [],
+              "exit": 4,
+              "stderr": "error: unsupported-capability\n  `mcp` is served by likeness-ts alone\n  remedy  run it with likeness-ts\n",
+              "stdout": "spec/expect/mcp/unserved.txt"
+            }
+          },
+          {
+            "args": [
+              "mcp",
+              "--write"
+            ],
+            "ctx": {
+              "clock": "2026-09-18T00:00:00Z",
+              "connections": [
+                {
+                  "account": "local",
+                  "block": {
+                    "agent": {
+                      "write": true
+                    }
+                  },
+                  "instance": "joplin"
+                },
+                {
+                  "account": "local",
+                  "instance": "joplin$ro"
+                }
+              ],
+              "fixture": "joplin",
+              "seed": 1,
+              "stdin": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}\n"
+            },
+            "id": "mcp/write-tools-need-both-gates",
+            "out": {
+              "calls": [],
+              "exit": 0,
+              "stderr": "",
+              "stdout": "spec/expect/mcp/write-gates.txt"
+            },
+            "unserved": {
+              "calls": [],
+              "exit": 4,
+              "stderr": "error: unsupported-capability\n  `mcp` is served by likeness-ts alone\n  remedy  run it with likeness-ts\n",
+              "stdout": "spec/expect/mcp/unserved.txt"
+            }
+          },
+          {
+            "args": [
+              "mcp",
+              "--port",
+              "8080",
+              "--json"
+            ],
+            "ctx": {
+              "clock": "2026-09-18T00:00:00Z",
+              "connections": [
+                {
+                  "account": "local",
+                  "instance": "joplin"
+                }
+              ],
+              "fixture": "joplin",
+              "seed": 1
+            },
+            "id": "mcp/port-is-for-http",
+            "out": {
+              "calls": [],
+              "exit": 3,
+              "stdout": "spec/expect/mcp/port-is-for-http.json"
+            },
+            "unserved": {
+              "calls": [],
+              "exit": 4,
+              "stdout": "spec/expect/mcp/unserved.json"
+            }
+          }
+        ]
+      },
       "meta": {
         "set": [
           {

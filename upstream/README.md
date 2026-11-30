@@ -9,19 +9,18 @@ revision it was observed at, the file and line, a reproduction that needs no
 credentials and no network, and what it costs likeness. The link at the top of
 each file is where it was filed.
 
-## Status, 2026-10-14
+## Status, 2026-11-30
 
 Every draft is filed. "Closed" for a `sdkgen`
 issue means the generator carries the fix; an SDK carries it only once
 regenerated. Joplin, Obsidian and Notion
-were regenerated with station's feature, loaded only when it initialises, and
-this repository is pinned to those revisions, the heads of open pull requests:
-Joplin at `89b86ca`
-([joplin-sdk#4](https://github.com/voxgig-sdk/joplin-sdk/pull/4)), Obsidian at
-`5e8cd8e` from the plugin's full definition
-([obsidian-sdk#3](https://github.com/voxgig-sdk/obsidian-sdk/pull/3)) and
-Notion at `1e45fc3`, which adds the `rb` target
-([notion-sdk#5](https://github.com/voxgig-sdk/notion-sdk/pull/5)). Linear
+were regenerated on sdkgen 4.54.0 with station 0.5.0's feature, and
+this repository is pinned to those revisions, each the head of a pull request
+that builds on October's: Joplin at `965c24a`
+([joplin-sdk#5](https://github.com/voxgig-sdk/joplin-sdk/pull/5)), Obsidian at
+`6f92d37` ([obsidian-sdk#5](https://github.com/voxgig-sdk/obsidian-sdk/pull/5))
+and Notion at `a2736e9`
+([notion-sdk#9](https://github.com/voxgig-sdk/notion-sdk/pull/9)). Linear
 carries the fixes at its pin and is held (SPEC §0 decision 11).
 
 | Draft | Filed as | Status |
@@ -36,8 +35,8 @@ carries the fixes at its pin and is held (SPEC §0 decision 11).
 | `issue/09` | [notion-sdk#2](https://github.com/voxgig-sdk/notion-sdk/issues/2) | answered by the regeneration in [notion-sdk#5](https://github.com/voxgig-sdk/notion-sdk/pull/5), which generates `rb`; closes when it merges |
 | `issue/10` | [sdkgen#163](https://github.com/voxgig/sdkgen/issues/163) | closed; the Go harness no longer rewrites `json.Number` before seeding |
 | `issue/11` | [sdkgen#164](https://github.com/voxgig/sdkgen/issues/164) | closed |
-| `issue/12` | [sdkgen#418](https://github.com/voxgig/sdkgen/issues/418) | open; the Ruby port's suite excepts the two transcript entries it changes, and fails once they match |
-| `issue/13` | [sdkgen#419](https://github.com/voxgig/sdkgen/issues/419) | open; the Ruby port's wire test that walks a vault from its root is skipped, saying why |
+| `issue/12` | [sdkgen#418](https://github.com/voxgig/sdkgen/issues/418) | closed; the pinned SDKs carry it, and no port declares an entry waiting on it |
+| `issue/13` | [sdkgen#419](https://github.com/voxgig/sdkgen/issues/419) | closed; the pinned SDKs carry it, and every port walks a vault from its root |
 
 ## Filed directly, 2026-10-14
 
@@ -52,13 +51,13 @@ waits on which.
 | [joplin-sdk#1](https://github.com/voxgig-sdk/joplin-sdk/issues/1), [linear-sdk#1](https://github.com/voxgig-sdk/linear-sdk/issues/1), [obsidian-sdk#1](https://github.com/voxgig-sdk/obsidian-sdk/issues/1), [notion-sdk#1](https://github.com/voxgig-sdk/notion-sdk/issues/1) | each SDK | no SDK carries the `station` feature (`@voxgig/sdkgen-station`), so nothing can register with station |
 | [sdkgen#400](https://github.com/voxgig/sdkgen/issues/400) | `voxgig/sdkgen` | the regenerated Linear SDK queries `issueSearch`, `attachmentIssue` and `administrableTeams` for a bare list, load and team list |
 | [sdkgen#401](https://github.com/voxgig/sdkgen/issues/401) | `voxgig/sdkgen` | relay paging cannot be followed: no model carries `page.connpath` |
-| [sdkgen#402](https://github.com/voxgig/sdkgen/issues/402) | `voxgig/sdkgen` | the Python SDK depends on `requests` since 4.30.2 |
+| [sdkgen#402](https://github.com/voxgig/sdkgen/issues/402) | `voxgig/sdkgen` | the Python SDK depends on `requests` since 4.30.2. Open, but since 4.53.0 the SDK sends with the standard library and `requests` is opt-in, so the Python port takes no third-party dependency at its pin |
 | [sdkgen#403](https://github.com/voxgig/sdkgen/issues/403) | `voxgig/sdkgen` | the C SDK has no live HTTP transport and no TLS |
-| [sdkgen#404](https://github.com/voxgig/sdkgen/issues/404) | `voxgig/sdkgen` | two Ruby SDKs loaded together redefine each other's entity classes and `VoxgigStruct` |
+| [sdkgen#404](https://github.com/voxgig/sdkgen/issues/404) | `voxgig/sdkgen` | two Ruby SDKs loaded together redefine each other's entity classes and `VoxgigStruct`. Open, but since 4.53.0 each SDK declares its names in a module of its own, and the Ruby port loads the three at its pins with no redefinition |
 | [sdkgen#405](https://github.com/voxgig/sdkgen/issues/405) | `voxgig/sdkgen` | two C SDKs cannot be linked into one program |
 | [sdkgen#406](https://github.com/voxgig/sdkgen/issues/406) | `voxgig/sdkgen` | a query parameter declared `fields` is generated as `field`, which Joplin ignores; both adapters pass the wire name until it is fixed |
 | [sdkgen#407](https://github.com/voxgig/sdkgen/issues/407) | `voxgig/sdkgen` | the generated client discards the response body text, so `--raw` cannot be verbatim; `raw` is the record re-rendered canonically until it is fixed |
-| [sdkgen#408](https://github.com/voxgig/sdkgen/issues/408) | `voxgig/sdkgen` | no generated transport can trust a self-signed certificate, so the Obsidian fingerprint pin has nothing to verify it; each port installs the check through the SDK's `utility.fetcher` seam until it lands, and the C port cannot |
+| [sdkgen#408](https://github.com/voxgig/sdkgen/issues/408) | `voxgig/sdkgen` | no generated transport can trust a self-signed certificate, so the Obsidian fingerprint pin has nothing to verify it. Open, but since 4.53.0 every target's transport takes a `tls` option; the TypeScript port pins through it, Go, Python and Ruby still install the check through the SDK's `utility.fetcher` seam, and the C port cannot reach a live source |
 | [aontu#318](https://github.com/aontu-lang/aontu/issues/318) | `aontu-lang/aontu` | `vet --coverage` reads a corpus whose entries are a disjunction of records as having checked nothing (`spec/unit.aontu`: 0 of 519 leaves), so `--strict-coverage` cannot gate this repository yet |
 | [station#23](https://github.com/voxgig/station/issues/23) | `voxgig/station` | station's C port is env-only and does not use sekreto's C port |
 | [station#33](https://github.com/voxgig/station/issues/33) | `voxgig/station` | the ruby, php and perl stations gave sekreto no plugins, so none could open a minivault. Closed by [station#40](https://github.com/voxgig/station/pull/40); the Ruby port is pinned to a station that carries it, and reaches a live token |
@@ -79,7 +78,7 @@ Found while building the Obsidian and Notion adapters.
 | [sdkgen#418](https://github.com/voxgig/sdkgen/issues/418) | `voxgig/sdkgen` | the vendored struct is older than its fixes: the Python and Ruby `escurl` encode `!'()*`, and Go's `Merge` drops a `null` list element; the ports declare the entries this changes as waiting (`issue/12`) |
 | [sdkgen#419](https://github.com/voxgig/sdkgen/issues/419) | `voxgig/sdkgen` | in Python, Ruby and Go a listed item that is not a record arrives with no data, so a live vault cannot be walked from its root (`issue/13`) |
 | [sdkgen#420](https://github.com/voxgig/sdkgen/issues/420) | `voxgig/sdkgen` | a Go operation's error keeps no cause, so the Go pinned transport holds its refusal for the adapter to collect |
-| [station#50](https://github.com/voxgig/station/issues/50) | `voxgig/station` | the Go and Java stations record an `http` event's path decoded, so the Go port's call lists for escaped Obsidian paths differ from every other port's |
+| [station#50](https://github.com/voxgig/station/issues/50) | `voxgig/station` | the Go and Java stations record an `http` event's path decoded, so the Go port's call lists for escaped Obsidian paths differ from every other port's. Closed by [station#51](https://github.com/voxgig/station/pull/51); the Go port takes station's `go/v0.5.0`, and its call lists match |
 
 ## Filed for the omni runner, 2026-10-15 — fixed
 

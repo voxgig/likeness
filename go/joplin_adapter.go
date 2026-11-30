@@ -18,10 +18,10 @@ func (joplinAdapter) supplies() []string { return JoplinSupplies }
 
 // connect binds a client to station under its instance ref. A seed puts the
 // SDK's offline test transport underneath station.
-func (joplinAdapter) connect(st *station.Station, conn Connection, _ any, seed map[string]any) any {
+func (joplinAdapter) connect(st *station.Station, conn Connection, _ any, seed map[string]any) (any, error) {
 	opts := st.OptionsFor(conn.Instance, nil)
 	if nil != seed {
-		return joplin.TestSDK(seed, opts)
+		return joplin.TestSDK(seed, opts), nil
 	}
 	return joplin.NewJoplinSDK(opts)
 }

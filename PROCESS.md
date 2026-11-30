@@ -168,11 +168,11 @@ checkout at run time, so a pip install from git cannot stand in for one.
 SDK clones, and builds `python/.venv` over them and the SDK clones. Move
 station's pin with the others.
 
-**The one third-party run-time dependency any port takes** is the Python SDK's
-live transport, `requests`, which the SDK imports on its first live call
-([sdkgen#402](https://github.com/voxgig/sdkgen/issues/402)). It is a declared
-exception in `python/requirements.txt`, no port module imports it — a test
-holds that — and it goes when the SDK's transport is the standard library's.
+**No port takes a third-party run-time dependency.** The Python SDK sends with
+the standard library since sdkgen 4.53.0, and `requests` is an opt-in transport
+the port does not take ([sdkgen#402](https://github.com/voxgig/sdkgen/issues/402)).
+No port module imports anything but the standard library, station, sekreto and
+the SDKs, which `python/tests/test_dependencies.py` holds.
 
 `spec/sources.aontu` is the registry: which SDK, at which revision, with the exact
 dependency line per language.
@@ -249,45 +249,22 @@ Until `notion-sdk@1e45fc3`, **notion-sdk shipped no `rb` target**: it had `js`
 where the other three have `rb`, so the Ruby port had no Notion SDK to depend
 on. That was `upstream/issue/09`. The regeneration that adds station's feature
 ([notion-sdk#5](https://github.com/voxgig-sdk/notion-sdk/pull/5)) generates an
-`rb` target as well, and this repository is pinned to it, so `make spec-agree`
+`rb` target as well, and every later regeneration keeps it, so `make spec-agree`
 no longer warns. A missing target is still reported as a warning on every run,
 for any source, rather than found during a port's stage.
 
 ### Three Ruby SDKs share one process
 
-A generated Ruby SDK declares its names at the top level
-([sdkgen#404](https://github.com/voxgig/sdkgen/issues/404)), so each SDK the
-Ruby port loads after the first redefines what the others declared, and Ruby
-warns on stderr before any command runs. At the pins, nothing redefined changes
-what a command does. All three SDKs vendor the same `VoxgigStruct`, byte for
-byte. Obsidian's typed models `Tag` and `TagListMatch` replace Joplin's, and no
-SDK and no adapter builds a typed model. `TagEntity` would be reopened by
-whichever `Tag` facade ran second, and no adapter calls one. The entities the
-adapters read, `NoteEntity`, `PageEntity` and `VaultEntity`, are each one SDK's
-alone.
-
-`ruby/lib/likeness/sdk.rb` loads each SDK, refuses one whose `VoxgigStruct`
-differs from the copy already loaded, since every SDK would run whichever loaded
-last, and drops only the warnings for those inert redefinitions.
-`ruby/test/sdks_test.rb` holds each claim, so a re-pin that breaks one fails
-there and not at a user's terminal.
-
-### What the Ruby SDKs send differently
-
-Two differences from the TypeScript SDKs reach the wire, both in sdkgen's
-templates:
-
-- The vendored `VoxgigStruct.escurl` percent-encodes `!'()*`, which
-  `encodeURIComponent` keeps, so a vault path holding one is spelled differently
-  in a call (`upstream/issue/12`). The transcript entries
-  `obsidian/list-odd-values` and `obsidian/list-odd-raw` differ in their `calls`
-  alone; `ruby/test/harness.rb` declares them waiting, so omni fails the
-  group once they match.
-- A `list` builds an entity only for an item that is a record, so the plugin's
-  root listing, which names its entries as text, comes back as entities with no
-  data (`upstream/issue/13`). The offline transport lists records, so the corpus
-  is unaffected; a live vault cannot be walked from its root, and the wire
-  suite's walk is skipped, saying so.
+Since sdkgen 4.53.0 a generated Ruby SDK declares its entities and typed models
+in a module of its own (`Joplin::NoteEntity`), and names its copy of the struct
+library for itself (`JoplinStruct`)
+([sdkgen#404](https://github.com/voxgig/sdkgen/issues/404)). So the three load
+into one process and redefine nothing, and Ruby warns of nothing.
+`ruby/test/sdks_test.rb` holds it: the SDKs declare no top-level name in common,
+each entity an adapter reads is defined by its own SDK, and a command across the
+three sources prints nothing on stderr. Station's Ruby library takes the struct
+library as `voxgig_struct`, from the checkout `ruby/libs.json` pins, since no SDK
+declares that name any more.
 
 ### The feature is not yet identical across the ports
 

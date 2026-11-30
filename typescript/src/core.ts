@@ -14,6 +14,7 @@ import { supports, termOf } from './caps.js'
 import { parseArgv, commandDef, commandWords, helpText, helpRows, type Parsed } from './args.js'
 import { vaultEntry, vaultChain, secrets, type VaultEntry, type VaultFlags } from './vault.js'
 import { add, list as sourcesList, remove, rename, type Reply } from './sources.js'
+import { mcpFlags, serveMcp, type Live } from './mcp.js'
 import type { Fs } from './config.js'
 
 import { profileOf, openStation, withChain, connectionsOf, type Connection } from './station.js'
@@ -51,9 +52,17 @@ export type Ctx = {
   presented?: (base: string) => Promise<string>
   // The file operations a `sources` write goes through.
   fs?: Fs
+  /* For `mcp`: stdin's lines as they arrive, stdout and stderr as they are
+   * written, and how long an --http server serves. Absent, stdin is read
+   * whole, what is written is returned, and an --http server stops at once. */
+  lines?: () => AsyncIterable<string>
+  write?: (text: string) => void
+  note?: (text: string) => void
+  held?: (live: Live) => Promise<void>
 }
 
 type Session = {
+  station: Station
   conns: Connection[]
   calls: Calls
   handle: (c: Connection) => unknown
@@ -149,6 +158,14 @@ function selected (all: Connection[], flags: Flags): Connection[] {
 }
 
 function q (s: string): string { return '"' + s + '"' }
+
+// A command only some ports serve is refused by the rest, naming those ports.
+function unserved (name: string, ports: string[]): LikenessError {
+  const bins = ports.map(p => 'likeness-' + p)
+  return new LikenessError('unsupported-capability',
+    '`' + name + '` is served by ' + bins.join(', ') + ' alone',
+    'run it with ' + bins.join(' or '))
+}
 
 function adapterFor (c: Connection): Adapter | undefined {
   return ADAPTERS[c.source]
@@ -490,11 +507,13 @@ export async function run (ctx: Ctx): Promise<Result> {
   }
 
   try {
-    if (!commandDef(name)?.ready) {
+    const def = commandDef(name)
+    if (!def?.ready) {
       throw new LikenessError('unsupported-capability',
-        '`' + name + '` is not implemented yet - ' + commandDef(name)?.short,
+        '`' + name + '` is not implemented yet - ' + def?.short,
         'it arrives in a later stage; run `likeness help` for what works now')
     }
+    if (undefined !== def.ports && !def.ports.includes(PORT)) throw unserved(name, def.ports)
     if ('help' === name) {
       const { env, text } = cmdHelp(parsed.args)
       return render(env, text)
@@ -510,8 +529,21 @@ export async function run (ctx: Ctx): Promise<Result> {
       return render(env, text)
     }
 
+    const serving = 'mcp' === name ? mcpFlags(parsed.flags) : undefined
     const session = await openSession(ctx, flags)
     calls = session.calls
+    if (undefined !== serving) {
+      const conns = selected(session.conns, flags)
+      for (const c of conns) {
+        if (undefined === adapterFor(c)) {
+          throw new LikenessError('unsupported-capability',
+            'no adapter for source "' + c.source + '" (connection "' + c.instance + '")',
+            'narrow to the connections likeness supports with --source or --instance')
+        }
+      }
+      const got = await serveMcp(session.station, () => { for (const c of conns) session.handle(c) }, serving, ctx)
+      return { exit: 0, stdout: got.stdout, stderr: got.stderr, calls: calls.all() }
+    }
     if ('list' === name) return render(await cmdList(ctx, flags, parsed.args, session))
     if ('get' === name) return render(await cmdGet(flags, parsed.args, session))
     if ('doctor' === name) return render(await cmdDoctor(name, flags, session))
@@ -562,6 +594,7 @@ async function openSession (ctx: Ctx, flags: Flags): Promise<Session> {
   }
   const handles = new Map<string, unknown>()
   return {
+    station,
     conns,
     calls: new Calls(station),
     handle: (c: Connection): unknown => {

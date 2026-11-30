@@ -33,7 +33,11 @@ func TestWireNotion(t *testing.T) {
 		if nil != err {
 			t.Fatal(err)
 		}
-		return l, conn, notionAdapter{}.connect(l.st, conn, config, nil)
+		h, err := notionAdapter{}.connect(l.st, conn, config, nil)
+		if nil != err {
+			t.Fatal(err)
+		}
+		return l, conn, h
 	}
 
 	t.Run("a page is read with the pinned Notion-Version and the vault's token", func(t *testing.T) {
@@ -79,7 +83,10 @@ func TestWireNotion(t *testing.T) {
 		server.clear(t)
 		l := live(t, map[string]any{"notion": block()},
 			map[string]string{"notion.apikey": pageToken}, map[string]string{"notion": pageAccount})
-		bare := notion.NewNotionSDK(l.st.OptionsFor("notion", nil))
+		bare, err := notion.NewNotionSDK(l.st.OptionsFor("notion", map[string]any{"headers": map[string]any{}}))
+		if nil != err {
+			t.Fatal(err)
+		}
 		if _, err := bare.Page(nil).Load(map[string]any{"id": page}, nil); 400 != statusOf(err) {
 			t.Fatalf("load: status %d, %v", statusOf(err), err)
 		}

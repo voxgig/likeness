@@ -39,7 +39,8 @@ test('no expectation file is unreferenced', () => {
     if (existsSync(join(ROOT, 'spec', dir))) walk(join(ROOT, 'spec', dir))
   }
 
-  const used = new Set(all.flatMap(e => [e.out.stdout, ...Object.values(e.out.files ?? {})]))
+  const used = new Set(all.flatMap(e =>
+    [e.out.stdout, ...Object.values(e.out.files ?? {}), ...(undefined === e.unserved ? [] : [e.unserved.stdout])]))
   const orphans = found.filter(f => !used.has(f))
   assert.deepStrictEqual(orphans, [], 'expectation files no entry refers to')
 })

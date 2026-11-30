@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -493,8 +494,28 @@ func expectation(root, rel string) (string, error) {
 
 // resolved is the entry as omni runs it. What its out names by path becomes
 // the bytes, and what the subject must look at to answer it rides in ctx.
+// answerOf is the answer this port owes an entry: its unserved one where the
+// entry runs a command this port does not serve.
+func answerOf(e map[string]any) map[string]any {
+	unserved, ok := e["unserved"].(map[string]any)
+	if !ok {
+		return outOf(e)
+	}
+	args := []string{}
+	listed, _ := e["args"].([]any)
+	for _, a := range listed {
+		s, _ := a.(string)
+		args = append(args, s)
+	}
+	cmd, _ := commandDef(strings.Join(commandWords(args), " "))
+	if nil == cmd.Ports || slices.Contains(cmd.Ports, Port) {
+		return outOf(e)
+	}
+	return unserved
+}
+
 func resolved(root string, e map[string]any) (map[string]any, error) {
-	o := outOf(e)
+	o := answerOf(e)
 	rel := str(o, "stdout")
 	stdout, err := expectation(root, rel)
 	if nil != err {

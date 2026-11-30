@@ -96,13 +96,13 @@ func (notionAdapter) setup(_ string, given map[string]any, _ asker) (pairs, erro
 }
 
 // The ref goes in the station feature's options: the SDK refuses a top-level instance option.
-func (notionAdapter) connect(st *station.Station, conn Connection, config any, seed map[string]any) any {
+func (notionAdapter) connect(st *station.Station, conn Connection, config any, seed map[string]any) (any, error) {
 	pinned, _ := config.(pinnedVersion)
 	opts := st.OptionsFor(conn.Instance, map[string]any{
 		"headers": map[string]any{"notion-version": pinned.version},
 	})
 	if nil != seed {
-		return notion.TestSDK(seed, opts)
+		return notion.TestSDK(seed, opts), nil
 	}
 	return notion.NewNotionSDK(opts)
 }

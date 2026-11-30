@@ -58,7 +58,8 @@ test('doctor\'s check reaches a page no workspace holds, which only an accepted 
 test('a client that sends no Notion-Version is refused, as Notion refuses it', async () => {
   server.app.store.requests.length = 0
   const l = live({ notion: block() }, { 'notion.apikey': TOKEN }, { notion: ACCOUNT })
-  const bare = l.station.connect(notion.SDK, { feature: { station: { instance: 'notion' } } })
+  // The block's headers reach a named instance, so this client clears them.
+  const bare = l.station.connect(notion.SDK, { headers: {}, feature: { station: { instance: 'notion' } } })
   await assert.rejects(bare.Page().load({ id: PAGE }), (err: any) => 400 === err?.status)
   const [row] = rows(server.app, 'notion')
   assert.deepStrictEqual([row.status, row.auth, row.headers['notion-version']], [400, 'ok', undefined])

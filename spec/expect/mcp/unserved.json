@@ -1,0 +1,1 @@
+{"cmd":["mcp"],"code":"unsupported-capability","data":null,"error":{"message":"`mcp` is served by likeness-ts alone","remedy":"run it with likeness-ts"},"meta":{"calls":0,"count":0,"incomplete":[],"sources":[],"truncated":false},"ok":false,"version":"0.1.0"}

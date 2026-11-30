@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -249,7 +250,9 @@ func (s *session) handle(conn Connection) (h any, err error) {
 		}
 	}()
 	a, _ := adapterFor(conn)
-	h = a.connect(s.st, conn, s.configs[conn.Instance], s.fixture[conn.Instance])
+	if h, err = a.connect(s.st, conn, s.configs[conn.Instance], s.fixture[conn.Instance]); nil != err {
+		return nil, err
+	}
 	s.handles[conn.Instance] = h
 	return h, nil
 }
@@ -839,12 +842,27 @@ func Run(c Ctx) Result {
 	return Result{Exit: ExitFor(env.code()), Stdout: stdout, Stderr: stderr, Calls: calls.All()}
 }
 
+// unserved refuses a command only some ports serve, naming those ports.
+func unserved(name string, ports []string) *LikenessError {
+	bins := make([]string, len(ports))
+	for i, p := range ports {
+		bins[i] = "likeness-" + p
+	}
+	return &LikenessError{"unsupported-capability",
+		"`" + name + "` is served by " + strings.Join(bins, ", ") + " alone",
+		"run it with " + strings.Join(bins, " or "), nil}
+}
+
 func dispatch(c Ctx, f flags, p Parsed) (*envelope, string, *Calls, error) {
 	calls := NewCalls(nil)
-	if cmd, _ := commandDef(p.Command); !cmd.Ready {
+	cmd, _ := commandDef(p.Command)
+	if !cmd.Ready {
 		return nil, "", calls, &LikenessError{"unsupported-capability",
 			"`" + p.Command + "` is not implemented yet - " + cmd.Short,
 			"it arrives in a later stage; run `likeness help` for what works now", nil}
+	}
+	if nil != cmd.Ports && !slices.Contains(cmd.Ports, Port) {
+		return nil, "", calls, unserved(p.Command, cmd.Ports)
 	}
 	switch p.Command {
 	case "help":

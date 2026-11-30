@@ -1,8 +1,6 @@
 package likeness
 
 import (
-	"encoding/json"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,87 +18,10 @@ type cause struct {
 	stdout func(string) string
 }
 
-var decodedPaths = cause{
-	reason: "voxgig/station#50: station's Go library records an http event's path decoded, " +
-		"where its other ports keep the path as sent",
-	path: func(p string) string {
-		if decoded, err := url.PathUnescape(p); nil == err {
-			return decoded
-		}
-		return p
-	},
-}
-
-var droppedNulls = cause{
-	reason: "voxgig/sdkgen#418: the struct library the Go SDKs vendor drops a null list element in merge, " +
-		"so a record the SDK hands back has lost the nulls in its lists",
-	stdout: withoutNullElements,
-}
-
 // Entries this port cannot answer yet, each with the causes it waits on. omni
 // holds each while it fails and fails its group once it passes; each must also
 // pass once its causes' predictions are applied.
-var WAITING = map[string][]cause{
-	"obsidian/get-one":                        {decodedPaths},
-	"obsidian/list-by-tag":                    {decodedPaths},
-	"obsidian/list-human":                     {decodedPaths},
-	"obsidian/list-odd-raw":                   {decodedPaths, droppedNulls},
-	"obsidian/list-odd-values":                {decodedPaths},
-	"obsidian/list-walks-the-vault":           {decodedPaths},
-	"sources/list-across-three-sources":       {decodedPaths},
-	"sources/list-across-three-sources-human": {decodedPaths},
-}
-
-// withoutNullElements is an expected envelope whose notes' raw payloads have
-// lost every null list element.
-func withoutNullElements(stdout string) string {
-	dec := json.NewDecoder(strings.NewReader(stdout))
-	dec.UseNumber()
-	var env map[string]any
-	if err := dec.Decode(&env); nil != err {
-		return stdout
-	}
-	rows, _ := env["data"].([]any)
-	for _, r := range rows {
-		note, _ := r.(map[string]any)
-		raw, ok := note["raw"].(string)
-		if !ok {
-			continue
-		}
-		pd := json.NewDecoder(strings.NewReader(raw))
-		pd.UseNumber()
-		var payload any
-		if err := pd.Decode(&payload); nil != err {
-			continue
-		}
-		if s, err := RenderRaw(dropNullElements(payload)); nil == err {
-			note["raw"] = s
-		}
-	}
-	out, err := Serialise(env)
-	if nil != err {
-		return stdout
-	}
-	return out
-}
-
-func dropNullElements(v any) any {
-	switch n := v.(type) {
-	case []any:
-		out := []any{}
-		for _, e := range n {
-			if nil != e {
-				out = append(out, dropNullElements(e))
-			}
-		}
-		return out
-	case map[string]any:
-		for k, e := range n {
-			n[k] = dropNullElements(e)
-		}
-	}
-	return v
-}
+var WAITING = map[string][]cause{}
 
 // predicted is the entry resolved as its causes have it: each call path
 // rewritten in the entry, and the expected stdout once resolved, since the
@@ -234,6 +155,9 @@ func TestNoUnreferencedExpectations(t *testing.T) {
 		files, _ := out["files"].(map[string]any)
 		for _, f := range files {
 			used[f.(string)] = true
+		}
+		if unserved, ok := e["unserved"].(map[string]any); ok {
+			used[str(unserved, "stdout")] = true
 		}
 	}
 

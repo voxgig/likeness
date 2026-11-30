@@ -206,10 +206,19 @@ module Harness
     faults
   end
 
+  # The answer this port owes an entry: its unserved one where the entry runs
+  # a command this port does not serve.
+  def answer_of(entry)
+    return entry['out'] unless entry.key?('unserved')
+
+    ports = Likeness.command_def(Likeness.command_words(entry['args']).join(' '))&.fetch('ports', nil)
+    ports.nil? || ports.include?(Likeness::PORT) ? entry['out'] : entry['unserved']
+  end
+
   # The entry as omni runs it. What the entry's `out` names by path becomes
   # the bytes, and what the subject must look at to answer it rides in `ctx`.
   def resolved(entry)
-    out = entry['out']
+    out = answer_of(entry)
     observe = { 'id' => entry['id'], 'json' => out['stdout'].end_with?('.json') }
     want = {
       'exit' => out['exit'],
@@ -283,20 +292,7 @@ module Harness
     [e.message]
   end
 
-  ESCURL = "voxgig/sdkgen#418: the Ruby obsidian-sdk's VoxgigStruct.escurl percent-encodes !'()* in a path, " \
-           "where the canonical port's encodeURIComponent keeps them"
-
-  # The entry as this SDK's escaping answers it: each of !'()* in a path percent-encoded.
-  ESCAPED_AS_QUOTE = lambda do |entry|
-    Harness.deep_copy(entry).tap do |e|
-      e['out']['calls'].each { |c| c['path'] = c['path'].gsub(/[!'()*]/) { |ch| format('%%%02X', ch.ord) } }
-    end
-  end
-
   # Entries this port cannot answer yet, each with the upstream cause it waits
   # on and the entry as that cause predicts it answers.
-  WAITING = {
-    'obsidian/list-odd-raw' => [ESCURL, ESCAPED_AS_QUOTE],
-    'obsidian/list-odd-values' => [ESCURL, ESCAPED_AS_QUOTE]
-  }.freeze
+  WAITING = {}.freeze
 end

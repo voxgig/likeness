@@ -9,6 +9,7 @@ import { makeRunner, OmniError, type RunPack } from '@voxgig/omni'
 import { serialise, SerialiseError, stripParityExceptions } from '../src/envelope.js'
 import { run, profileOf, PORT, type Ctx } from '../src/core.js'
 import { loadConfig } from '../src/config.js'
+import { commandDef, commandWords } from '../src/args.js'
 import type { Call } from '../src/calls.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -38,16 +39,19 @@ export type CliEntry = {
     tty?: string[]
     presents?: Record<string, string>
   }
-  out: {
-    exit: number
-    stdout: string
-    stderr?: string
-    calls: Call[]
-    prompts?: string[]
-    vault?: VaultState
-    files?: Record<string, string>
-    absent?: string[]
-  }
+  out: CliOut
+  unserved?: CliOut
+}
+
+export type CliOut = {
+  exit: number
+  stdout: string
+  stderr?: string
+  calls: Call[]
+  prompts?: string[]
+  vault?: VaultState
+  files?: Record<string, string>
+  absent?: string[]
 }
 
 export type VaultState = {
@@ -291,8 +295,16 @@ export function stdoutFailures (e: CliEntry, actual: string): string[] {
 
 // The entry as omni runs it. What its `out` names by path becomes the bytes,
 // and what the subject must look at to answer it rides in `ctx`.
+// The answer this port owes an entry: its unserved one where the entry runs
+// a command this port does not serve.
+export function answerOf (e: CliEntry): CliOut {
+  if (undefined === e.unserved) return e.out
+  const ports = commandDef(commandWords(e.args).join(' '))?.ports
+  return undefined === ports || ports.includes(PORT) ? e.out : e.unserved
+}
+
 export function resolved (e: CliEntry): Resolved {
-  const o = e.out
+  const o = answerOf(e)
   const observe: Observe = { id: e.id, json: o.stdout.endsWith('.json') }
   const want: Seen = {
     exit: o.exit,

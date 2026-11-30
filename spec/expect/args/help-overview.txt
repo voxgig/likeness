@@ -4,6 +4,7 @@ likeness <command> [arguments] [flags]
   get             notes by ref
   help            the command list, or one command's help
   list            notes matching a selector, across the selected connections
+  mcp             serve the connections' SDKs to an MCP client (likeness-ts alone)
   secrets get     whether a secret is set, and with --reveal its value
   secrets grant   mint a restricted key that reads the named secrets
   secrets init    create the vault station.json names, with its master key

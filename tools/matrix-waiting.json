@@ -19,23 +19,12 @@
       "issues": ["voxgig/sdkgen#403", "voxgig/sdkgen#405", "voxgig/station#23"],
       "predict": "c-refused",
       "reason": "the C SDK has no live transport, two C SDKs cannot link into one program, and station's C library does not read the vault, so the C port refuses every source command naming all three"
-    },
-    "nameless-root": {
-      "issues": ["voxgig/sdkgen#419"],
-      "predict": "walk-stops-at-root",
-      "reason": "a listed item that is not a record arrives with no data, so the vault's root listing names nothing to walk and the list stops there"
     }
   },
   "waiting": [
     { "port": "ts", "source": "linear", "cause": "linear-adapter" },
-
-    { "port": "go", "source": "obsidian", "commands": ["list"], "cause": "nameless-root" },
     { "port": "go", "source": "linear", "cause": "linear-adapter" },
-
-    { "port": "py", "source": "obsidian", "commands": ["list"], "cause": "nameless-root" },
     { "port": "py", "source": "linear", "cause": "linear-adapter" },
-
-    { "port": "rb", "source": "obsidian", "commands": ["list"], "cause": "nameless-root" },
     { "port": "rb", "source": "linear", "cause": "linear-adapter" },
 
     { "port": "c", "source": "joplin", "cause": "c-port" },

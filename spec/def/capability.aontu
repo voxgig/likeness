@@ -44,7 +44,7 @@ SourceCaps: type(close({
   # wrong: a Joplin folder and a Linear team are both a `space`, and an
   # adapter that forgets which is which produces plausible nonsense.
   entity: {
-    &: close({ kind:$.EntityKind term:string sdk:$.Ident op:$.EntityCaps })
+    &: close({ kind:$.EntityKind term:string sdk:$.SdkName op:$.EntityCaps })
   }
 
   limit: $.Limits

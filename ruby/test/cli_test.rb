@@ -20,7 +20,9 @@ class CliCorpusTest < Minitest::Test
       Dir.glob('**/*', base: File.join(Harness::ROOT, 'spec', dir)).sort.map { |f| "spec/#{dir}/#{f}" }
     end
     found = found.select { |f| File.file?(File.join(Harness::ROOT, f)) }
-    used = ALL.flat_map { |e| [e['out']['stdout'], *(e['out']['files'] || {}).values] }
+    used = ALL.flat_map do |e|
+      [e['out']['stdout'], *(e['out']['files'] || {}).values, *(e['unserved'] ? [e['unserved']['stdout']] : [])]
+    end
     assert_equal [], found - used, 'expectation files no entry refers to'
   end
 

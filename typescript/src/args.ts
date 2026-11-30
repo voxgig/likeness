@@ -8,7 +8,7 @@ export type FlagDef = {
 }
 export type ArgDef = { name: string, type: string, required: boolean, repeat?: boolean, short: string }
 export type CommandDef = {
-  short: string, ready: boolean, writes: boolean, echo?: boolean, arg: ArgDef[],
+  short: string, ready: boolean, writes: boolean, ports?: string[], echo?: boolean, arg: ArgDef[],
   flag: Record<string, FlagDef>, exits: string[],
 }
 

@@ -178,6 +178,48 @@
       "short": "notes matching a selector, across the selected connections",
       "writes": false
     },
+    "mcp": {
+      "arg": [],
+      "exits": [
+        "ok",
+        "invalid-argument",
+        "invalid-project",
+        "no-such-source",
+        "unsupported-capability",
+        "source-unavailable",
+        "vault-locked",
+        "secret-backend-unavailable",
+        "certificate-rejected"
+      ],
+      "flag": {
+        "http": {
+          "short": "serve MCP's streamable HTTP transport on loopback, not stdio",
+          "type": "boolean"
+        },
+        "port": {
+          "max": 65535,
+          "min": 0,
+          "short": "the port --http listens on, a free one when 0 or absent",
+          "type": "integer",
+          "value": "N"
+        },
+        "token-env": {
+          "short": "take --http's bearer token from VAR, rather than making one and printing it",
+          "type": "envvar",
+          "value": "VAR"
+        },
+        "write": {
+          "short": "open the write tools of each connection whose block in station.json sets agent.write",
+          "type": "boolean"
+        }
+      },
+      "ports": [
+        "ts"
+      ],
+      "ready": true,
+      "short": "serve the connections' SDKs to an MCP client",
+      "writes": true
+    },
     "move": {
       "arg": [],
       "exits": [

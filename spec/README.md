@@ -42,14 +42,20 @@ installed port reads no specification file from disk and needs no checkout.
 The command table carries rules its shape cannot say, and the build refuses a
 table that breaks them: a command may not redeclare a global flag, only the last
 positional repeats, a valued flag names its value, a range belongs to an integer,
-and every exit is a registered code. Each source's `connect` row in `caps.aontu`
+and every exit is a registered code. A command that names the `ports` serving it,
+which `mcp` alone does, is refused by every other port as
+`unsupported-capability`, naming the ports that serve it, so it must exit with
+that code and name at least one port. Each source's `connect` row in `caps.aontu`
 names the `sources add` flags that source alone reads and the defaults its flags
 take, and the build refuses one that names a flag the command does not declare;
 the help for `sources add` says which source reads each flag, and its default,
 from that row.
 
 A transcript entry runs in a home directory of its own, with the configuration
-directory at `~/.config/likeness`. Each of its connections is an instance under
+directory at `~/.config/likeness`. An entry that runs a command not every port serves gives,
+as `unserved`, what every other port answers instead, and each such port's
+runner holds it to that; the build refuses an `unserved` on any other entry, and
+an entry of such a command without one. Each of its connections is an instance under
 `sdk` in station.json, whose block there is the connection's `block`, or `{}`
 when it gives none, and whose seed is its own `fixture`, or the entry's when it
 names none. It may bring files into the directory (the fixture vaults under
@@ -65,7 +71,9 @@ against `spec/written/` or the fixture it brought, and the files that are not
 there. The vault's bytes are never compared: they change on every write.
 
 The TypeScript, Go, Python and Ruby ports run both corpora in full, and `make
-parity` compares their transcript output byte for byte; C runs the `sources`
+parity` compares their transcript output byte for byte, an entry with an
+`unserved` answer among the ports that serve its command and, apart, among those
+that refuse it; C runs the `sources`
 group's two pure functions, `secretName` and `refFor`. Every port runs them on
 [omni](https://github.com/voxgig/omni)'s runner, each at a pinned revision. Each corpus's `OMNI` header names what it needs: `fn`, for a unit
 entry naming the function it calls, and `ctxargs`, for a transcript entry carrying
@@ -83,9 +91,10 @@ Go on eight ([station#50](https://github.com/voxgig/station/issues/50),
 sdkgen#418). `tools/parity-waiting.json` sets aside Go's one differing answer in
 the comparison the same way. The C port runs the unit corpus but for
 `connections`, which waits on station's C library reading `station.json`
-([station#23](https://github.com/voxgig/station/issues/23)), and the 43 transcript
+([station#23](https://github.com/voxgig/station/issues/23)), and the 46 transcript
 entries whose answer needs no source: `help`, `version`, `which`, a command not
-ready yet, and every command line the grammar refuses. A 44th, which also asserts
+ready yet or served by other ports alone, and every command line the grammar
+refuses. A 47th, which also asserts
 the vault, waits on station#23 too, and runs again without that assertion. The
 other 215 wait on a live transport in the C SDK
 ([sdkgen#403](https://github.com/voxgig/sdkgen/issues/403)), two C SDKs in one
