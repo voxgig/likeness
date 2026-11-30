@@ -7,6 +7,9 @@ import { join } from 'node:path'
 import { readlog } from '@voxgig/station-view'
 
 import { buildCtx, entries, type CliEntry } from './harness.js'
+import type { Station } from '@voxgig/station'
+
+import { Calls, KEPT } from '../src/calls.js'
 import { run, type Ctx } from '../src/core.js'
 import type { Live } from '../src/mcp.js'
 
@@ -126,4 +129,14 @@ test('with STATION_VIEW_LOG set, the calls a tool makes are in the log', async (
   finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('a server keeps a bounded record of its calls, and counts every one', () => {
+  let emit: (e: unknown) => void = () => {}
+  const calls = new Calls({ tap: (fn: (e: unknown) => void) => { emit = fn } } as unknown as Station)
+  for (let i = 0; i < KEPT + 5; i++) emit({ kind: 'http', plugin: 'joplin', http: { method: 'GET', path: '/notes/' + i } })
+  emit({ kind: 'op', plugin: 'joplin' })
+  assert.equal(calls.count(), KEPT + 5)
+  assert.equal(calls.all().length, KEPT)
+  assert.deepStrictEqual(calls.all()[0], { instance: 'joplin', method: 'GET', path: '/notes/0' })
 })
