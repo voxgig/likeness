@@ -16,9 +16,12 @@ issue means the generator carries the fix; an SDK carries it only once
 regenerated. Joplin, Obsidian and Notion
 were regenerated on sdkgen 4.54.0 with station 0.5.0's feature, and
 this repository is pinned to those revisions, each the head of a pull request
-that builds on October's: Joplin at `965c24a`, Obsidian at `6f92d37` and Notion
-at `a2736e9`. Linear carries the fixes at its pin and is held (SPEC §0
-decision 11).
+that builds on October's: Joplin at `965c24a`
+([joplin-sdk#5](https://github.com/voxgig-sdk/joplin-sdk/pull/5)), Obsidian at
+`6f92d37` ([obsidian-sdk#5](https://github.com/voxgig-sdk/obsidian-sdk/pull/5))
+and Notion at `a2736e9`
+([notion-sdk#9](https://github.com/voxgig-sdk/notion-sdk/pull/9)). Linear
+carries the fixes at its pin and is held (SPEC §0 decision 11).
 
 | Draft | Filed as | Status |
 |---|---|---|
