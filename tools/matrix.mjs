@@ -68,11 +68,6 @@ const PREDICT = {
     mentions: cause.issues,
     requests: [],
   }),
-  // The root listing comes back naming nothing, so the walk goes no further.
-  'walk-stops-at-root': want => ({
-    code: 'source-unavailable',
-    requests: want.requests.slice(0, 1),
-  }),
 }
 
 

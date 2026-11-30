@@ -20,7 +20,7 @@ type checkResult struct {
 type adapter interface {
 	source() string
 	supplies() []string
-	connect(st *station.Station, conn Connection, config any, seed map[string]any) any
+	connect(st *station.Station, conn Connection, config any, seed map[string]any) (any, error)
 	check(handle any) checkResult
 }
 

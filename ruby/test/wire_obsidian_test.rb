@@ -65,12 +65,6 @@ class WireObsidianTest < Minitest::Test
   end
 
   def test_a_pinned_connection_walks_the_vault_reading_each_note_as_note_json_with_the_vaults_token
-    listed = bound(pinned(CERT)).handle.sdk.Vault.list.map { |e| Likeness::Obsidian.data(e) }
-    if !listed.empty? && listed.all?({})
-      skip "this port's SDK keeps no name of a listing that names its entries as text, so a live vault " \
-           'cannot be walked from its root until the SDK keeps them'
-    end
-
     Live.clear(secure, CERT.x509)
     b = bound(pinned(CERT))
     got = Likeness::Obsidian.list_notes(b.handle, b.conn, false)

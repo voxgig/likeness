@@ -158,37 +158,37 @@
       "name": "joplin",
       "protocol": "http",
       "repo": "voxgig-sdk/joplin-sdk",
-      "rev": "89b86ca5df39d8d607091a12a59e988253545874",
+      "rev": "965c24ab5d3fd65d8c7f2cbd932fc290ed4b5f90",
       "semver": "0.0.1",
       "target": {
         "c": {
           "dir": "c",
           "package": "voxgig-sdk-joplin-sdk",
-          "pin": "vendored from voxgig-sdk/joplin-sdk@89b86ca5df39d8d607091a12a59e988253545874 c/",
+          "pin": "vendored from voxgig-sdk/joplin-sdk@965c24ab5d3fd65d8c7f2cbd932fc290ed4b5f90 c/",
           "published": false
         },
         "go": {
           "dir": "go",
           "package": "github.com/voxgig-sdk/joplin-sdk/go",
-          "pin": "github.com/voxgig-sdk/joplin-sdk/go@89b86ca5df39d8d607091a12a59e988253545874",
+          "pin": "github.com/voxgig-sdk/joplin-sdk/go@965c24ab5d3fd65d8c7f2cbd932fc290ed4b5f90",
           "published": false
         },
         "py": {
           "dir": "py",
           "package": "voxgig-sdk-joplin-sdk",
-          "pin": "git+https://github.com/voxgig-sdk/joplin-sdk@89b86ca5df39d8d607091a12a59e988253545874#subdirectory=py",
+          "pin": "git+https://github.com/voxgig-sdk/joplin-sdk@965c24ab5d3fd65d8c7f2cbd932fc290ed4b5f90#subdirectory=py",
           "published": false
         },
         "rb": {
           "dir": "rb",
           "package": "voxgig-sdk-joplin-sdk",
-          "pin": "git: 'https://github.com/voxgig-sdk/joplin-sdk', ref: '89b86ca5df39d8d607091a12a59e988253545874', glob: 'rb/*.gemspec'",
+          "pin": "git: 'https://github.com/voxgig-sdk/joplin-sdk', ref: '965c24ab5d3fd65d8c7f2cbd932fc290ed4b5f90', glob: 'rb/*.gemspec'",
           "published": false
         },
         "ts": {
           "dir": "ts",
           "package": "@voxgig-sdk/joplin-sdk",
-          "pin": "clone https://github.com/voxgig-sdk/joplin-sdk at 89b86ca5df39d8d607091a12a59e988253545874, then npm install <clone>/ts",
+          "pin": "clone https://github.com/voxgig-sdk/joplin-sdk at 965c24ab5d3fd65d8c7f2cbd932fc290ed4b5f90, then npm install <clone>/ts",
           "published": false
         }
       },
@@ -431,37 +431,37 @@
       "name": "notion",
       "protocol": "http",
       "repo": "voxgig-sdk/notion-sdk",
-      "rev": "1e45fc399a541f60c26a4d78fd76559456e61b56",
+      "rev": "a2736e996d844b572d0672c6757ca8941c239750",
       "semver": "0.0.1",
       "target": {
         "c": {
           "dir": "c",
           "package": "voxgig-sdk-notion-sdk",
-          "pin": "vendored from voxgig-sdk/notion-sdk@1e45fc399a541f60c26a4d78fd76559456e61b56 c/",
+          "pin": "vendored from voxgig-sdk/notion-sdk@a2736e996d844b572d0672c6757ca8941c239750 c/",
           "published": false
         },
         "go": {
           "dir": "go",
           "package": "github.com/voxgig-sdk/notion-sdk/go",
-          "pin": "github.com/voxgig-sdk/notion-sdk/go@1e45fc399a541f60c26a4d78fd76559456e61b56",
+          "pin": "github.com/voxgig-sdk/notion-sdk/go@a2736e996d844b572d0672c6757ca8941c239750",
           "published": false
         },
         "py": {
           "dir": "py",
           "package": "voxgig-sdk-notion-sdk",
-          "pin": "git+https://github.com/voxgig-sdk/notion-sdk@1e45fc399a541f60c26a4d78fd76559456e61b56#subdirectory=py",
+          "pin": "git+https://github.com/voxgig-sdk/notion-sdk@a2736e996d844b572d0672c6757ca8941c239750#subdirectory=py",
           "published": false
         },
         "rb": {
           "dir": "rb",
           "package": "voxgig-sdk-notion-sdk",
-          "pin": "git: 'https://github.com/voxgig-sdk/notion-sdk', ref: '1e45fc399a541f60c26a4d78fd76559456e61b56', glob: 'rb/*.gemspec'",
+          "pin": "git: 'https://github.com/voxgig-sdk/notion-sdk', ref: 'a2736e996d844b572d0672c6757ca8941c239750', glob: 'rb/*.gemspec'",
           "published": false
         },
         "ts": {
           "dir": "ts",
           "package": "@voxgig-sdk/notion-sdk",
-          "pin": "clone https://github.com/voxgig-sdk/notion-sdk at 1e45fc399a541f60c26a4d78fd76559456e61b56, then npm install <clone>/ts",
+          "pin": "clone https://github.com/voxgig-sdk/notion-sdk at a2736e996d844b572d0672c6757ca8941c239750, then npm install <clone>/ts",
           "published": false
         }
       },
@@ -570,21 +570,6 @@
             }
           }
         },
-        "entity1": {
-          "accessor": "Entity1",
-          "idfield": "id",
-          "name": "entity1",
-          "op": {
-            "load": {
-              "method": "GET",
-              "name": "load",
-              "pages": false,
-              "route": [
-                "/"
-              ]
-            }
-          }
-        },
         "mcp": {
           "accessor": "Mcp",
           "idfield": "id",
@@ -608,6 +593,21 @@
             }
           }
         },
+        "obsidian_local_rest": {
+          "accessor": "ObsidianLocalRest",
+          "idfield": "id",
+          "name": "obsidian_local_rest",
+          "op": {
+            "load": {
+              "method": "GET",
+              "name": "load",
+              "pages": false,
+              "route": [
+                "/obsidian-local-rest-api.crt"
+              ]
+            }
+          }
+        },
         "open": {
           "accessor": "Open",
           "idfield": "id",
@@ -623,6 +623,21 @@
             }
           }
         },
+        "openapi": {
+          "accessor": "Openapi",
+          "idfield": "id",
+          "name": "openapi",
+          "op": {
+            "load": {
+              "method": "GET",
+              "name": "load",
+              "pages": false,
+              "route": [
+                "/openapi.yaml"
+              ]
+            }
+          }
+        },
         "search": {
           "accessor": "Search",
           "idfield": "id",
@@ -633,7 +648,14 @@
               "name": "create",
               "pages": false,
               "route": [
-                "/search/simple/",
+                "/search/simple/"
+              ]
+            },
+            "list": {
+              "method": "POST",
+              "name": "list",
+              "pages": false,
+              "route": [
                 "/search/"
               ]
             }
@@ -649,8 +671,7 @@
               "name": "load",
               "pages": false,
               "route": [
-                "/obsidian-local-rest-api.crt",
-                "/openapi.yaml"
+                "/"
               ]
             }
           }
@@ -731,37 +752,37 @@
       "name": "obsidian",
       "protocol": "http",
       "repo": "voxgig-sdk/obsidian-sdk",
-      "rev": "5e8cd8e4969cec21354e06736bb849935870304a",
+      "rev": "6f92d37b22b88d0dcb68766d1418ed62e6bff47a",
       "semver": "0.0.1",
       "target": {
         "c": {
           "dir": "c",
           "package": "voxgig-sdk-obsidian-sdk",
-          "pin": "vendored from voxgig-sdk/obsidian-sdk@5e8cd8e4969cec21354e06736bb849935870304a c/",
+          "pin": "vendored from voxgig-sdk/obsidian-sdk@6f92d37b22b88d0dcb68766d1418ed62e6bff47a c/",
           "published": false
         },
         "go": {
           "dir": "go",
           "package": "github.com/voxgig-sdk/obsidian-sdk/go",
-          "pin": "github.com/voxgig-sdk/obsidian-sdk/go@5e8cd8e4969cec21354e06736bb849935870304a",
+          "pin": "github.com/voxgig-sdk/obsidian-sdk/go@6f92d37b22b88d0dcb68766d1418ed62e6bff47a",
           "published": false
         },
         "py": {
           "dir": "py",
           "package": "voxgig-sdk-obsidian-sdk",
-          "pin": "git+https://github.com/voxgig-sdk/obsidian-sdk@5e8cd8e4969cec21354e06736bb849935870304a#subdirectory=py",
+          "pin": "git+https://github.com/voxgig-sdk/obsidian-sdk@6f92d37b22b88d0dcb68766d1418ed62e6bff47a#subdirectory=py",
           "published": false
         },
         "rb": {
           "dir": "rb",
           "package": "voxgig-sdk-obsidian-sdk",
-          "pin": "git: 'https://github.com/voxgig-sdk/obsidian-sdk', ref: '5e8cd8e4969cec21354e06736bb849935870304a', glob: 'rb/*.gemspec'",
+          "pin": "git: 'https://github.com/voxgig-sdk/obsidian-sdk', ref: '6f92d37b22b88d0dcb68766d1418ed62e6bff47a', glob: 'rb/*.gemspec'",
           "published": false
         },
         "ts": {
           "dir": "ts",
           "package": "@voxgig-sdk/obsidian-sdk",
-          "pin": "clone https://github.com/voxgig-sdk/obsidian-sdk at 5e8cd8e4969cec21354e06736bb849935870304a, then npm install <clone>/ts",
+          "pin": "clone https://github.com/voxgig-sdk/obsidian-sdk at 6f92d37b22b88d0dcb68766d1418ed62e6bff47a, then npm install <clone>/ts",
           "published": false
         }
       },
@@ -774,11 +795,12 @@
           "ts": "ObsidianSDK.test({entity: {vault: {'a.md': {id: 'a.md'}}}})"
         },
         "idfield": {
-          "active": "permanent",
+          "active": "id",
           "command": "id",
-          "entity1": "id",
           "mcp": "id",
+          "obsidian_local_rest": "id",
           "open": "id",
+          "openapi": "id",
           "search": "id",
           "system": "id",
           "tag": "id",

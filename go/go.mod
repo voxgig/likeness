@@ -9,13 +9,13 @@ require (
 	// The corpus runner, for the tests alone.
 	github.com/voxgig/omni/go v0.2.0
 	github.com/voxgig/sekreto/go v0.0.0-20260916220330-32b83acba90a
-	github.com/voxgig/station/go v0.2.0
+	github.com/voxgig/station/go v0.5.0
 	golang.org/x/term v0.33.0
 )
 
 require (
 	github.com/voxgig/plugin/go v0.0.0-20260901203214-91f294b7a228 // indirect
-	github.com/voxgig/struct/go v0.1.6 // indirect
+	github.com/voxgig/struct/go v0.2.0 // indirect
 	golang.org/x/sys v0.34.0 // indirect
 )
 
@@ -28,7 +28,3 @@ replace github.com/voxgig-sdk/joplin-sdk/go => ../../voxgig-sdk/joplin-sdk/go
 replace github.com/voxgig-sdk/notion-sdk/go => ../../voxgig-sdk/notion-sdk/go
 
 replace github.com/voxgig-sdk/obsidian-sdk/go => ../../voxgig-sdk/obsidian-sdk/go
-
-// The generated SDKs still require v0.0.1, which was never tagged, so it maps
-// to the release tag until they are regenerated.
-replace github.com/voxgig/station/go v0.0.1 => github.com/voxgig/station/go v0.2.0

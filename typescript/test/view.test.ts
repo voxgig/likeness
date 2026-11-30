@@ -48,6 +48,9 @@ test('with STATION_VIEW_LOG set, each command appends its records to the log, an
       assert.equal(http.length, 1, 'one request per command')
       assert.equal(typeof ops[0].call, 'string')
       assert.equal(http[0].call, ops[0].call, 'the request joins its operation')
+      const debug = records.filter((r: any) => at === r.run && 'debug' === r.source)
+      assert.equal(debug.length, 1, 'one debug entry per command')
+      assert.equal(debug[0].call, ops[0].call, 'the SDK\'s debug entry joins its operation')
     }
   }
   finally {

@@ -2,6 +2,7 @@ package likeness
 
 import (
 	"encoding/json"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -316,6 +317,74 @@ func mustDecode(t *testing.T, s string) map[string]any {
 		t.Fatal(err)
 	}
 	return m
+}
+
+// The cause these tests wait on: it predicts each call path decoded.
+var decodedPaths = cause{
+	reason: "the call paths arrive decoded",
+	path: func(p string) string {
+		if decoded, err := url.PathUnescape(p); nil == err {
+			return decoded
+		}
+		return p
+	},
+}
+
+// A cause these tests wait on: it predicts each raw payload without its null list elements.
+var droppedNulls = cause{
+	reason: "the raw payloads arrive without their null list elements",
+	stdout: withoutNullElements,
+}
+
+// withoutNullElements is an expected envelope whose notes' raw payloads have
+// lost every null list element.
+func withoutNullElements(stdout string) string {
+	dec := json.NewDecoder(strings.NewReader(stdout))
+	dec.UseNumber()
+	var env map[string]any
+	if err := dec.Decode(&env); nil != err {
+		return stdout
+	}
+	rows, _ := env["data"].([]any)
+	for _, r := range rows {
+		note, _ := r.(map[string]any)
+		raw, ok := note["raw"].(string)
+		if !ok {
+			continue
+		}
+		pd := json.NewDecoder(strings.NewReader(raw))
+		pd.UseNumber()
+		var payload any
+		if err := pd.Decode(&payload); nil != err {
+			continue
+		}
+		if s, err := RenderRaw(dropNullElements(payload)); nil == err {
+			note["raw"] = s
+		}
+	}
+	out, err := Serialise(env)
+	if nil != err {
+		return stdout
+	}
+	return out
+}
+
+func dropNullElements(v any) any {
+	switch n := v.(type) {
+	case []any:
+		out := []any{}
+		for _, e := range n {
+			if nil != e {
+				out = append(out, dropNullElements(e))
+			}
+		}
+		return out
+	case map[string]any:
+		for k, e := range n {
+			n[k] = dropNullElements(e)
+		}
+	}
+	return v
 }
 
 func checkPredicted(t *testing.T, root string, e map[string]any, causes []cause) []string {

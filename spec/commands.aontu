@@ -129,14 +129,15 @@ command: {
     ports: ["ts"]
     arg: []
     flag: {
-      http: { type:"boolean" short:"serve MCP's streamable HTTP transport on loopback, not stdio" }
-      port: {
-        type: "integer"
-        min: 0
-        max: 65535
-        value: "N"
-        short: "the port --http listens on, a free one when 0 or absent"
+      http: {
+        type: "boolean"
+        short: "serve MCP's streamable HTTP transport on loopback, not stdio"
       }
+      port: type: "integer"
+      port: min: 0
+      port: max: 65535
+      port: value: "N"
+      port: short: "the port --http listens on, a free one when 0 or absent"
       token-env: {
         type: "envvar"
         value: "VAR"

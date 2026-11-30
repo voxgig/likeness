@@ -11,7 +11,7 @@ import { ROOT } from './harness.js'
 import { selfSigned, type Throwaway } from './cert.js'
 import { live, mock, rows } from './live.js'
 import * as obsidian from '../src/adapter/obsidian.js'
-import { fingerprintOf, pinnedFetcher, CertificateError } from '../src/pin.js'
+import { fingerprintOf } from '../src/pin.js'
 import { LikenessError } from '../src/errors.js'
 
 // The plugin's credential, as the mock reads it from its seed.
@@ -67,10 +67,7 @@ test('a pinned connection walks the vault, reading each note as note JSON with t
 test('a note read without the note JSON accept is Markdown, which the client cannot read', async () => {
   secure.app.store.requests.length = 0
   const l = live({ obsidian: pinned(cert) }, { 'obsidian.apikey': TOKEN }, { obsidian: ACCOUNT })
-  const bare = l.station.connect(obsidian.SDK, {
-    utility: { fetcher: pinnedFetcher(fingerprintOf(cert.der)) },
-    feature: { station: { instance: 'obsidian' } },
-  })
+  const bare = l.station.connect(obsidian.SDK, { feature: { station: { instance: 'obsidian' } } })
   await assert.rejects(bare.Vault().load({ id: 'welcome.md' }))
   const [row] = rows(secure.app, 'obsidian')
   assert.deepStrictEqual([row.status, row.auth, row.headers.accept], [200, 'ok', 'application/json'])
@@ -109,17 +106,15 @@ test('a wrong token is auth-failed, and an absent plugin is source-unavailable w
   assert.match(String(r.remedy), /start Obsidian with the Local REST API/)
 })
 
-// A TLS server that counts the application bytes each connection receives,
-// optionally presenting another certificate from its second connection on.
-async function counting (first: Throwaway, then?: Throwaway):
-Promise<{ url: string, bytes: number[], close: () => void }> {
+// A TLS server that counts the application bytes each connection receives.
+async function counting (c: Throwaway): Promise<{ port: number, bytes: number[], close: () => void }> {
   const bytes: number[] = []
   const open = new Set<Socket>()
-  const server = tls.createServer({ key: first.key, cert: first.cert }, (socket) => {
+  const server = tls.createServer({ key: c.key, cert: c.cert }, (socket) => {
     const at = bytes.length - 1
     socket.on('data', (d: Buffer) => {
       bytes[at] += d.length
-      socket.end('HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}')
+      socket.end('HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 2\r\nconnection: close\r\n\r\n[]')
     })
     socket.on('error', () => {})
   })
@@ -127,51 +122,50 @@ Promise<{ url: string, bytes: number[], close: () => void }> {
     open.add(raw)
     raw.on('close', () => { open.delete(raw) })
     bytes.push(0)
-    if (undefined !== then) server.setSecureContext({ key: then.key, cert: then.cert })
   })
   await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve) })
-  const port = (server.address() as { port: number }).port
   return {
-    url: 'https://127.0.0.1:' + port + '/vault/',
+    port: (server.address() as { port: number }).port,
     bytes,
     close: () => { for (const raw of open) raw.destroy(); server.close() },
   }
 }
 
-const GET = { method: 'GET', headers: { authorization: 'Bearer ' + TOKEN } }
-
-async function served (first: Throwaway, then: Throwaway | undefined, pin: string):
-Promise<{ bytes: number[], status?: number, refusal?: string }> {
-  const server = await counting(first, then)
+// One check through the adapter against a server presenting `c`, reached by `name`.
+async function served (c: Throwaway, pin: string, name: string = '127.0.0.1'):
+Promise<{ bytes: number[], ok: boolean, detail?: string }> {
+  const server = await counting(c)
   try {
-    const r = await pinnedFetcher(pin)({}, server.url, GET)
-    return { bytes: server.bytes, status: r.status }
-  }
-  catch (err) {
-    if (!(err instanceof CertificateError)) throw err
-    return { bytes: server.bytes, refusal: err.refusal }
+    const b = bound({ base: 'https://' + name + ':' + server.port, options: { tls: { fingerprint: pin } } })
+    const r = await obsidian.check(b.h)
+    return r.ok ? { bytes: server.bytes, ok: true } : { bytes: server.bytes, ok: false, detail: r.detail }
   }
   finally {
     server.close()
   }
 }
 
+const REFUSED = (what: string): string => 'presented its pinned certificate, which ' + what
+
 test('no request byte is written before the certificate has matched the pin', async () => {
-  // The probe that learns the certificate writes nothing; the request goes on
-  // the connection that verified it.
-  const right = await served(cert, undefined, fingerprintOf(cert.der))
-  assert.equal(right.status, 200)
-  assert.equal(right.bytes.length, 2)
-  assert.equal(right.bytes[0], 0)
-  assert.ok(0 < right.bytes[1])
+  const right = await served(cert, fingerprintOf(cert.der))
+  assert.equal(right.ok, true)
+  assert.equal(right.bytes.length, 1)
+  assert.ok(0 < right.bytes[0])
 
-  assert.deepStrictEqual(await served(cert, undefined, fingerprintOf(other.der)), { bytes: [0], refusal: 'changed' })
+  assert.deepStrictEqual(await served(cert, fingerprintOf(other.der)), {
+    bytes: [0], ok: false, detail: 'presented a certificate whose fingerprint is not the one its connection pins',
+  })
 
-  // A certificate swapped after the probe is caught by the verified connection.
-  assert.deepStrictEqual(await served(cert, other, fingerprintOf(cert.der)), { bytes: [0, 0], refusal: 'changed' })
-
+  // The SDK says only "not valid now"; the probe that tells expired from not yet valid writes nothing either.
   const old = selfSigned([-3, -1])
-  assert.deepStrictEqual(await served(old, undefined, fingerprintOf(old.der)), { bytes: [0, 0], refusal: 'expired' })
+  assert.deepStrictEqual(await served(old, fingerprintOf(old.der)), { bytes: [0, 0], ok: false, detail: REFUSED('has expired') })
+  const young = selfSigned([1, 3])
+  assert.deepStrictEqual(await served(young, fingerprintOf(young.der)), { bytes: [0, 0], ok: false, detail: REFUSED('is not valid yet') })
+
+  // The certificate names 127.0.0.1, so reached as localhost it names another host.
+  assert.deepStrictEqual(await served(cert, fingerprintOf(cert.der), 'localhost'),
+    { bytes: [0], ok: false, detail: REFUSED('does not name the host connected to') })
 })
 
 // Bounded, so a connection left open fails the test rather than hanging it.
@@ -183,15 +177,15 @@ test('a pinned request closes its connection once the response is read', async (
   const closed: Promise<void>[] = []
   const server = https.createServer({ key: cert.key, cert: cert.cert, keepAliveTimeout: 60000 }, (_req, res) => {
     res.setHeader('content-type', 'application/json')
-    res.end('{}')
+    res.end('[]')
   })
   server.on('connection', (raw: Socket) => { closed.push(new Promise(resolve => { raw.on('close', () => resolve()) })) })
   await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve) })
   try {
     const port = (server.address() as { port: number }).port
-    const url = 'https://127.0.0.1:' + port + '/vault/'
-    const r = await pinnedFetcher(fingerprintOf(cert.der))({}, url, { method: 'GET', headers: { connection: 'keep-alive' } })
-    assert.equal(await r.text(), '{}')
+    const b = bound({ base: 'https://127.0.0.1:' + port, options: { tls: { fingerprint: fingerprintOf(cert.der) } } })
+    assert.equal((await obsidian.check(b.h)).ok, true)
+    assert.equal(closed.length, 1)
     await within(Promise.all(closed), 5000, 'a connection was left open')
   }
   finally {

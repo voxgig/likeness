@@ -6338,7 +6338,7 @@ primary: cli: {
       ctx: {
         fixture: "joplin"
         connections: [
-          { instance:"joplin" account:"local" block: agent: write: true }
+          { instance:"joplin" account:"local" block:agent:write:true }
           { instance:"joplin$ro" account:"local" }
         ]
         clock: "2026-09-18T00:00:00Z"

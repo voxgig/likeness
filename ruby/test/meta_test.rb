@@ -107,24 +107,36 @@ class MetaTest < Minitest::Test
     assert_equal ['calls'], differs(Harness.check(e))
   end
 
+  # The cause these tests wait on: list/all's call path spelled escaped, which
+  # its prediction decodes.
+  CAUSE = 'the call path arrives escaped'
+
+  def escaped
+    entry('list/all').tap { |e| e['out']['calls'][0]['path'] = '/no%74es' }
+  end
+
+  def predicted(entry)
+    Harness.deep_copy(entry).tap do |e|
+      e['out']['calls'].each { |c| c['path'] = c['path'].gsub(/%(\h\h)/) { Regexp.last_match(1).hex.chr } }
+    end
+  end
+
   # A waiting entry's prediction admits the one spelling and nothing else.
   def test_a_waiting_entry_as_predicted_still_reports_another_call
-    cause, predict = Harness::WAITING.fetch('obsidian/list-odd-values')
-    e = predict.call(entry('obsidian/list-odd-values'))
-    assert_equal [], Harness.check(e), cause
-    e['out']['calls'][-1]['path'] = '/vault/odd%2Felsewhere.md'
+    e = predicted(escaped)
+    assert_equal [], Harness.check(e), CAUSE
+    e['out']['calls'][-1]['path'] = '/folders'
     assert_equal ['calls'], differs(Harness.check(e))
   end
 
   def test_a_waiting_entry_run_without_its_wait_reports_its_calls
-    assert_equal ['calls'], differs(Harness.check(entry('obsidian/list-odd-values')))
+    assert_equal ['calls'], differs(Harness.check(escaped))
   end
 
   def test_a_wait_on_an_entry_that_passes_is_reported
-    cause, predict = Harness::WAITING.fetch('obsidian/list-odd-values')
-    failures = Harness.check(predict.call(entry('obsidian/list-odd-values')), wait: { 'cause' => cause })
+    failures = Harness.check(predicted(escaped), wait: { 'cause' => CAUSE })
     assert_equal 1, failures.length, failures.inspect
-    assert_includes failures[0].lines.first, "stale wait: #{cause}"
+    assert_includes failures[0].lines.first, "stale wait: #{CAUSE}"
   end
 
   def test_unexpected_stderr_is_reported

@@ -79,20 +79,21 @@ class WireObsidian(unittest.TestCase):
                          [c.method + ' ' + c.path for c in b.live.calls.all()])
         self.assertNotIn(TOKEN, json.dumps(b.live.station.events(), default=str), 'the token reached an event')
 
-    def test_the_walk_refuses_a_root_listing_the_sdk_hands_over_without_its_names(self) -> None:
-        # The plugin lists a directory as names, and this SDK keeps a listed
-        # item only when it is a record. When it keeps names, this fails, and
-        # the walk is asserted here as the canonical port's suite asserts it.
+    def test_a_pinned_connection_walks_the_vault_reading_each_note_as_note_json_with_the_vaults_token(self) -> None:
         self.secure.clear()
         b = Bound(self.pinned(CERT))
-        self.assertEqual([{}, {}, {}, {}], [e.data_get() for e in b.h.sdk.Vault().list()])
-        with self.assertRaises(LikenessError) as raised:
-            obsidian.list_notes(b.h, b.conn, False)
-        self.assertEqual(
-            ('source-unavailable', 'obsidian returned a vault listing with an entry that names no path below it'),
-            (raised.exception.code, raised.exception.message))
-        self.assertEqual(['GET /obsidian/vault/'] * 2,
-                         [r['method'] + ' ' + r['url'] for r in self.secure.rows('obsidian')])
+        notes, more = obsidian.list_notes(b.h, b.conn, False)
+        self.assertFalse(more)
+        self.assertEqual(NOTES, sorted(n['id'] for n in notes))
+        seen = self.secure.rows('obsidian')
+        reads = [r for r in seen if r['url'].endswith('.md')]
+        self.assertEqual(len(notes), len(reads))
+        for r in reads:
+            self.assertEqual(obsidian.NOTE_JSON, r['headers']['accept'], r['url'])
+        for r in seen:
+            self.assertEqual('ok', r['auth'], r['url'])
+        self.assertEqual([r['method'] + ' ' + r['url'] for r in seen],
+                         [c.method + ' ' + c.path for c in b.live.calls.all()])
 
     def test_a_note_read_without_the_note_json_accept_is_markdown_which_the_client_cannot_read(self) -> None:
         self.secure.clear()

@@ -61,7 +61,11 @@ func TestWire(t *testing.T) {
 	// query the adapter sends, which station's request events do not carry.
 	conn := Connection{Instance: "joplin", Account: "local"}
 	client := func() *joplin.JoplinSDK {
-		return joplin.NewJoplinSDK(map[string]any{"apikey": mockKey, "base": root + "/joplin"})
+		c, err := joplin.NewJoplinSDK(map[string]any{"apikey": mockKey, "base": root + "/joplin"})
+		if nil != err {
+			t.Fatal(err)
+		}
+		return c
 	}
 
 	t.Run("list asks for the fields the shape needs, and gets real timestamps back", func(t *testing.T) {

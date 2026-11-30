@@ -250,7 +250,9 @@ func (s *session) handle(conn Connection) (h any, err error) {
 		}
 	}()
 	a, _ := adapterFor(conn)
-	h = a.connect(s.st, conn, s.configs[conn.Instance], s.fixture[conn.Instance])
+	if h, err = a.connect(s.st, conn, s.configs[conn.Instance], s.fixture[conn.Instance]); nil != err {
+		return nil, err
+	}
 	s.handles[conn.Instance] = h
 	return h, nil
 }

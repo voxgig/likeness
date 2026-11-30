@@ -60,7 +60,8 @@ class WireNotionTest < Minitest::Test
   def test_a_client_that_sends_no_notion_version_is_refused_as_notion_refuses_it
     Live.clear(server)
     l = Live.live({ 'notion' => block }, { 'notion.apikey' => TOKEN }, { 'notion' => ACCOUNT })
-    bare = l.station.connect(Likeness::Notion::SDK, 'feature' => { 'station' => { 'instance' => 'notion' } })
+    bare = l.station.connect(Likeness::Notion::SDK, 'headers' => {},
+                                                    'feature' => { 'station' => { 'instance' => 'notion' } })
     err = assert_raises(StandardError) { bare.Page.load({ 'id' => PAGE }) }
     assert_equal 400, Likeness.status_of(err)
     row = rows.first

@@ -6,14 +6,17 @@
     "the one place the port loads them from. `home` names the variable that",
     "points at an existing checkout instead. station is the main revision",
     "go/go.mod binds; sekreto is the revision station's CI pins; plugin is the",
-    "revision station's CI resolves from voxgig/plugin's main. omni is the corpus",
+    "revision station's CI resolves from voxgig/plugin's main. struct is the",
+    "checkpoint the generated SDKs vendor, which station validates with now that",
+    "each SDK names its own copy; no Ruby release of struct has $NOF. omni is the corpus",
     "runner, loaded by the tests alone: main at the revision @voxgig/omni 0.2.0",
     "was released from, which every port runs."
   ],
   "lib": {
-    "station": { "repo": "voxgig/station", "rev": "e78b38acc8712735a759c4354b2be7747781f8c7", "home": "STATION_HOME" },
+    "station": { "repo": "voxgig/station", "rev": "b26a62abd0b6d384370260e27fea510a8d7fc6cf", "home": "STATION_HOME" },
     "sekreto": { "repo": "voxgig/sekreto", "rev": "32b83acba90a8e4199be96f56d0cdd5f636c5dfb", "home": "SEKRETO_HOME" },
     "plugin": { "repo": "voxgig/plugin", "rev": "43acbf266b0dbcf52e5ab5463d85c822da9cd234", "home": "PLUGIN_HOME" },
+    "struct": { "repo": "voxgig/struct", "rev": "358af9d51c90b589a295a70b2165dbe4629eaf8e", "home": "STRUCT_HOME" },
     "omni": { "repo": "voxgig/omni", "rev": "e9cb45a308a4da47ffdbc1b3149b9c59199190b2", "home": "OMNI_HOME" }
   }
 }

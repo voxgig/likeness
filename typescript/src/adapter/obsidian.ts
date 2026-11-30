@@ -6,7 +6,7 @@ import { compareCodePoints, type Note } from '../note.js'
 import { LikenessError } from '../errors.js'
 import { pageMax } from '../caps.js'
 import { renderRaw } from '../envelope.js'
-import { CertificateError, parsePin, pinnedFetcher, PinError, type Refusal } from '../pin.js'
+import { CertificateError, parsePin, PinError, presentedCertificate, type Refusal } from '../pin.js'
 import type { Ask, Check, Conn, Given } from '../adapters.js'
 
 // eslint-disable-next-line
@@ -149,12 +149,17 @@ export async function setup (instance: string, given: Given, ask: Ask): Promise<
 
 export type Handle = { sdk: any, plain: boolean, instance: string }
 
+/* The SDK's own transport holds the pin. Plain HTTP has no trust to set,
+ * and the SDK refuses the block's `tls: false` as a trust setting. */
 export function connect (station: Station, conn: Conn, config: unknown, seed?: unknown): Handle {
   const feature: Record<string, unknown> = { station: { instance: conn.instance } }
-  const options: Record<string, unknown> = { headers: { accept: NOTE_JSON }, feature }
   const how = config as Transport
+  const options: Record<string, unknown> = {
+    headers: { accept: NOTE_JSON },
+    feature,
+    tls: 'pinned' === how.tls ? { fingerprint: how.pin } : {},
+  }
   if (undefined !== seed) feature.test = { ...(seed as Record<string, unknown>), active: true }
-  else if ('pinned' === how.tls) options.utility = { fetcher: pinnedFetcher(how.pin) }
   return { sdk: station.connect(SDK, options), plain: 'off' === how.tls, instance: conn.instance }
 }
 
@@ -247,8 +252,33 @@ const REFUSED: Record<Refusal, string> = {
   invalid: 'presented a certificate that failed verification',
 }
 
-function rejected (instance: string, err: CertificateError): LikenessError {
-  return new LikenessError('certificate-rejected', SOURCE + ' connection "' + instance + '" ' + REFUSED[err.refusal],
+// What the SDK's transport says when it refuses a certificate.
+const SDK_REFUSED: [string, Refusal | 'dates'][] = [
+  ['the server\'s certificate is not the one tls.fingerprint names', 'changed'],
+  ['the pinned certificate is not valid now', 'dates'],
+  ['does not match certificate\'s altnames', 'wrong-host'],
+  ['the server presented no certificate', 'invalid'],
+]
+
+/* The certificate refusal behind an SDK error, if there was one. The SDK says
+ * only that a pinned certificate is not valid now, so its dates are read from
+ * a probe that writes nothing. */
+async function refusalOf (h: Handle, err: unknown): Promise<Refusal | undefined> {
+  if (err instanceof CertificateError) return err.refusal
+  const message = String((err as any)?.message ?? '')
+  const hit = SDK_REFUSED.find(([text]) => message.includes(text))
+  if (undefined === hit || 'dates' !== hit[1]) return hit?.[1] as Refusal | undefined
+  try {
+    const cert = await presentedCertificate(String(h.sdk.options().base))
+    return Date.parse(cert.validTo) < Date.now() ? 'expired' : 'not-yet-valid'
+  }
+  catch {
+    return 'invalid'
+  }
+}
+
+function rejected (instance: string, refusal: Refusal): LikenessError {
+  return new LikenessError('certificate-rejected', SOURCE + ' connection "' + instance + '" ' + REFUSED[refusal],
     'if the plugin\'s certificate was regenerated, pin its new fingerprint in station.json; if not, do not connect',
     { source: SOURCE, instance })
 }
@@ -270,7 +300,8 @@ async function listing (h: Handle, dir: string): Promise<string[]> {
   }
   catch (err) {
     if (notFound(err)) return []
-    throw err instanceof CertificateError ? rejected(h.instance, err) : err
+    const refusal = await refusalOf(h, err)
+    throw undefined === refusal ? err : rejected(h.instance, refusal)
   }
 }
 
@@ -280,7 +311,8 @@ async function read (h: Handle, conn: Conn, path: string, withRaw: boolean): Pro
   }
   catch (err) {
     if (notFound(err)) return null
-    throw err instanceof CertificateError ? rejected(h.instance, err) : err
+    const refusal = await refusalOf(h, err)
+    throw undefined === refusal ? err : rejected(h.instance, refusal)
   }
 }
 
@@ -342,9 +374,10 @@ export async function check (h: Handle): Promise<Check> {
     return { ok: true, detail: 'ok' + how }
   }
   catch (err: any) {
-    if (err instanceof CertificateError) {
-      const r = rejected(h.instance, err)
-      return { ok: false, code: r.code, detail: REFUSED[err.refusal], remedy: r.remedy }
+    const refusal = await refusalOf(h, err)
+    if (undefined !== refusal) {
+      const r = rejected(h.instance, refusal)
+      return { ok: false, code: r.code, detail: REFUSED[refusal], remedy: r.remedy }
     }
     // An empty vault lists as not found, which only a token the plugin accepted can reach.
     if (notFound(err)) return { ok: true, detail: 'ok' + how }

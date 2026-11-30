@@ -178,10 +178,14 @@ func fetcherOf(p *pinnedTransport) ocore.FetcherFunc {
 	}
 }
 
-func (obsidianAdapter) connect(st *station.Station, conn Connection, config any, seed map[string]any) any {
+// The SDK refuses the block's `tls: false` as a trust setting, and plain HTTP has none to set.
+func (obsidianAdapter) connect(st *station.Station, conn Connection, config any, seed map[string]any) (any, error) {
 	how, _ := config.(vaultTransport)
 	h := &vaultHandle{plain: !how.pinned, instance: conn.Instance}
 	extra := map[string]any{"headers": map[string]any{"accept": noteJSON}}
+	if !how.pinned {
+		extra["tls"] = map[string]any{}
+	}
 	if nil == seed && how.pinned {
 		h.pinned = &pinnedTransport{pin: how.pin}
 		extra["utility"] = map[string]any{"fetcher": fetcherOf(h.pinned)}
@@ -189,10 +193,14 @@ func (obsidianAdapter) connect(st *station.Station, conn Connection, config any,
 	opts := st.OptionsFor(conn.Instance, extra)
 	if nil != seed {
 		h.sdk = obsidian.TestSDK(seed, opts)
-	} else {
-		h.sdk = obsidian.NewObsidianSDK(opts)
+		return h, nil
 	}
-	return h
+	sdk, err := obsidian.NewObsidianSDK(opts)
+	if nil != err {
+		return nil, err
+	}
+	h.sdk = sdk
+	return h, nil
 }
 
 // refusal is the certificate refusal behind an SDK error, if there was one.

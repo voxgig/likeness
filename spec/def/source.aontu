@@ -37,7 +37,7 @@ SdkOp: type(close({
 
 SdkEntity: type(close({
   accessor: string & re("^[A-Z][A-Za-z0-9]*$")
-  name: $.Ident
+  name: $.SdkName
   idfield: $.Ident
   op: { &: $.SdkOp }
 }))
